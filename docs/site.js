@@ -1,7 +1,4 @@
 "use strict";
-// Paste the link to the gift registry between the quotes. The button then appears in the Registry section.
-const REGISTRY_URL = "";
-
 {
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -153,12 +150,6 @@ const REGISTRY_URL = "";
       onScroll();
     });
   });
-
-  /* ---- Registry link ---- */
-  if (REGISTRY_URL) {
-    $("#registry-text").textContent = "If you would like to give us something, this is our gift list.";
-    $("#registry-link").href = REGISTRY_URL; $("#registry-link").hidden = false;
-  }
 
   /* ---- Maid of honour's number: written into the page only when a guest asks, so bots cannot simply copy it ---- */
   $(".ask button").addEventListener("click", e => {
