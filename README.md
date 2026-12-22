@@ -9,13 +9,15 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves the `docs
 
 | Change | Where |
 | --- | --- |
-| Times of the day | `docs/index.html`, the list under "The day" |
+| Times of the day | `docs/index.html`, the list under "The day". The lake scene reads its times from that list |
 | Venue, travel and accommodation text | `docs/index.html` |
-| Open RSVPs | `docs/site.js`: paste the form link into `RSVP_URL` |
+| RSVP questions | The form in `docs/index.html` posts to a Google Form. Each `entry.…` name matches a question there, so change both together |
 | Calendar entry | `docs/calendar.ics` and the Google Calendar link in `docs/index.html` |
 | Colours | `docs/style.css`, the variables in `:root` |
-| Redraw the flowers | `tools/bouquet.py` writes an SVG; export it to `docs/assets/bouquet.webp` |
+| Redraw the flowers | Edit `tools/bouquet.py`, then run `python3 tools/export.py` |
 
 This repository and the site are public. Keep guest names, phone numbers, email addresses and costs out of both. The page asks search engines not to index it, but anyone with the link can open it.
 
-Fonts are Gloock and Alegreya Sans, under the SIL Open Font License (licences in `docs/assets/fonts`).
+RSVP answers go to a private Google Sheet, never to this repository. To close RSVPs, stop accepting responses in the Google Form and remove the form from the page.
+
+Fonts are Gloock and Hanken Grotesk, under the SIL Open Font License (licences in `docs/assets/fonts`).

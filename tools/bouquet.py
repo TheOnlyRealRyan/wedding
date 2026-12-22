@@ -1,4 +1,5 @@
-"""Draws the bouquet artwork as SVG. Usage: python3 bouquet.py > bouquet.svg
+"""Draws the bouquet artwork as SVG. Usage: python3 bouquet.py [all|back|berry|rose|blush] > out.svg
+"all" is the whole bouquet; the others are the layers the site animates.
 Every flower is generated: change SEED, the palettes or the FLOWERS list to redraw it."""
 import math, random, sys
 SEED = 27
@@ -61,20 +62,25 @@ def leaf(x,y,L,rot,c='#4d5a3a'):
     defs.append(f'<linearGradient id="p{gid}" x1="-1" x2="1" y1="0" y2="0"><stop offset=".5" stop-color="{shade(c,.12)}"/><stop offset=".5" stop-color="{shade(c,-.28)}"/></linearGradient>')
     v=''.join(f'<path d="M0 {-L*s:.1f}Q{sg*W*.25:.1f} {-L*(s+.06):.1f} {sg*W*.4*(1-abs(s-.42)):.1f} {-L*(s+.15):.1f}" stroke="#a9b184" stroke-opacity=".28" fill="none" stroke-width="{L*.006:.2f}"/>' for s in (.2,.32,.44,.56,.68) for sg in (-1,1))
     body.append(f'<g transform="translate({x} {y}) rotate({rot})"><path filter="url(#sh)" d="M0 0C{-W*.7:.1f} {-L*.25:.1f} {-W*.6:.1f} {-L*.7:.1f} 0 {-L}C{W*.6:.1f} {-L*.7:.1f} {W*.7:.1f} {-L*.25:.1f} 0 0Z" fill="url(#p{gid})"/><path d="M0 0L0 {-L*.96:.1f}" stroke="#b9c08f" stroke-opacity=".4" stroke-width="{L*.009:.2f}"/>{v}</g>')
-W_,H_=1500,1700
-for a in [(760,470,340,-58),(705,640,262,-84),(900,330,330,-24),(1130,330,340,14),(1230,430,330,38),(720,900,290,-112),(760,1080,330,-138),(880,1260,310,-160),(1010,1330,212,178),(1130,1230,320,150),(1300,1130,310,118),(1320,960,205,66)]:
-    leaf(*a, c=R.choice(['#55623f','#626b45','#46543a']))
-ranunculus(760,330,120,'white',10)
-ranunculus(1225,345,112,'rose',40)
-dahlia(985,360,235,'berry',9,.92,12)
-ranunculus(590,650,112,'rose',0)
-ranunculus(1330,690,96,'white',15)
-dahlia(1220,1060,235,'rose',9,.9,-20)
-ranunculus(665,960,132,'white',70)
-ranunculus(855,1130,112,'rose',20)
-dahlia(1030,1235,140,'berry',8,.88,30)
-ranunculus(880,1290,70,'white',55)
-dahlia(960,720,385,'blush',11,.95,-8)
+LAYER = sys.argv[1] if len(sys.argv) > 1 else 'all'
+BOX = '420 0 1120 1560'
+if LAYER in ('all','back'):
+    for a in [(760,470,340,-58),(705,640,262,-84),(900,330,330,-24),(1130,330,340,14),(1230,430,330,38),(720,900,290,-112),(760,1080,330,-138),(880,1260,310,-160),(1010,1330,212,178),(1130,1230,320,150),(1300,1130,310,118),(1320,960,205,66)]:
+        leaf(*a, c=R.choice(['#55623f','#626b45','#46543a']))
+    ranunculus(760,330,120,'white',10)
+    ranunculus(1225,345,112,'rose',40)
+    if LAYER == 'all': dahlia(985,360,235,'berry',9,.92,12)
+    ranunculus(590,650,112,'rose',0)
+    ranunculus(1330,690,96,'white',15)
+    if LAYER == 'all': dahlia(1220,1060,235,'rose',9,.9,-20)
+    ranunculus(665,960,132,'white',70)
+    ranunculus(855,1130,112,'rose',20)
+    dahlia(1030,1235,140,'berry',8,.88,30)
+    ranunculus(880,1290,70,'white',55)
+    if LAYER == 'all': dahlia(960,720,385,'blush',11,.95,-8)
+if LAYER in ('berry','rose','blush'):  # one flower, centred and square
+    pal, rings, tilt = {'berry':('berry',9,.94), 'rose':('rose',11,.97), 'blush':('blush',11,.96)}[LAYER]
+    BOX = '0 0 900 900'; dahlia(450,450,418,pal,rings,tilt,14)
 cs=''.join(f'<radialGradient id="c-{k}"><stop offset="0" stop-color="{v[0]}" stop-opacity=".62"/><stop offset=".45" stop-color="{v[0]}" stop-opacity=".22"/><stop offset="1" stop-color="{v[0]}" stop-opacity="0"/></radialGradient>' for k,v in PAL.items())
 f='<filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="3" dy="5" stdDeviation="5" flood-color="#2a0a12" flood-opacity=".38"/></filter><filter id="big" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="10" dy="22" stdDeviation="26" flood-color="#160806" flood-opacity=".7"/></filter>'
-sys.stdout.write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="420 0 1120 1560" width="1120" height="1560"><defs>{cs}{f}{"".join(defs)}</defs>{"".join(body)}</svg>')
+sys.stdout.write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{BOX}" width="{BOX.split()[2]}" height="{BOX.split()[3]}"><defs>{cs}{f}{"".join(defs)}</defs>{"".join(body)}</svg>')
