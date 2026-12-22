@@ -5,6 +5,8 @@ Live at https://theonlyrealryan.github.io/wedding/
 
 Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves the `docs` folder, so any push to `main` goes live within a few minutes.
 
+Run `python3 tools/stamp.py` before every push, so returning visitors get the new styles and script straight away.
+
 ## Common changes
 
 | Change | Where |
