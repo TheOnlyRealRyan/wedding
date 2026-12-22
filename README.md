@@ -12,8 +12,8 @@ Run `python3 tools/stamp.py` before every push, so returning visitors get the ne
 | Change | Where |
 | --- | --- |
 | Times of the day | `docs/index.html`, the list under "The day". The lake scene reads its times from that list |
-| Venue, travel and accommodation text | `docs/index.html` |
-| PDF guide | Made from the `.guide` block at the end of `docs/index.html`, which copies in the times and directions. After changing any details, run `python3 tools/make_pdf.py` and push the new PDF |
+| Venue text | `docs/index.html` |
+| PDF guide | Made from the `.guide` block at the end of `docs/index.html`, which copies in the times. After changing any details, run `python3 tools/make_pdf.py` and push the new PDF |
 | Gift registry | The Yuppiechef link appears twice in `docs/index.html`: the Registry section and the PDF block |
 | Maid of honour's number | `data-n` in `docs/index.html`: the digits reversed, then base64. This keeps bots away but is not secret |
 | RSVP deadline | Shown in the RSVP section and on the PDF block, both in `docs/index.html`. Nothing closes automatically |

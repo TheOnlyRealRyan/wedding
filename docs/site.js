@@ -140,7 +140,7 @@
       const on = s.checked;
       try { localStorage.setItem("animations", on ? "on" : "off"); } catch {}
       // The day section changes height, so hold on to whatever the guest is looking at.
-      const near = [on ? stage : pin, $("#travel"), $("#rsvp")].filter(e => e.getBoundingClientRect().top < innerHeight * .5).pop(), y = near?.getBoundingClientRect().top;
+      const near = [on ? stage : pin, $("#venue"), $("#rsvp")].filter(e => e.getBoundingClientRect().top < innerHeight * .5).pop(), y = near?.getBoundingClientRect().top;
       root.classList.toggle("still", !on); root.classList.toggle("motion", on);
       switches.forEach(o => { o.checked = on; });
       held = null; clearTimeout(rest);
@@ -159,12 +159,11 @@
     box.firstChild.focus();
   });
 
-  /* ---- Printed page: reuse the programme and the directions ---- */
+  /* ---- Printed page: reuse the programme ---- */
   $("#g-day").append(...steps.map(li => {
     const tr = document.createElement("tr"), a = document.createElement("td"), b = document.createElement("td");
     a.textContent = $("time", li).textContent; b.append($("b", li).cloneNode(true), $("span", li).cloneNode(true)); tr.append(a, b); return tr;
   }));
-  $("#g-route").append(...$$("#directions li").map(li => li.cloneNode(true)));
 
   /* ---- Calendar menus close when you click elsewhere or press Escape ---- */
   addEventListener("click", e => $$(".cal[open]").forEach(d => { if (!d.contains(e.target) || e.target.closest(".cal a")) d.open = false; }));
