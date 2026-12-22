@@ -1,7 +1,7 @@
 # Wedding website
 
 Site for Micaela and Ryan's wedding on 25 September 2027.
-Live at https://theonlyrealryan.github.io/wedding/
+Live at https://ryanandmicaela.co.za/ (the old theonlyrealryan.github.io/wedding address forwards there)
 
 Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves the `docs` folder, so any push to `main` goes live within a few minutes.
 
@@ -19,6 +19,7 @@ Run `python3 tools/stamp.py` before every push, so returning visitors get the ne
 | RSVP deadline | Shown in the RSVP section and on the PDF block, both in `docs/index.html`. Nothing closes automatically |
 | RSVP questions | The form in `docs/index.html` posts to a Google Form. Each `entry.…` name matches a question there, so change both together |
 | Calendar entry | `docs/calendar.ics` and the Google Calendar link in `docs/index.html` |
+| Web address | `docs/CNAME` and the repo's Pages settings. The domain is registered at GoDaddy: four A records and `www` point to GitHub Pages, plus a TXT record that proves ownership. The address also appears in `docs/index.html` (link preview, calendar link, PDF block and QR code) and `docs/calendar.ics` |
 | Colours | `docs/style.css`, the variables in `:root` |
 | Redraw the flowers | Edit `tools/bouquet.py`, then run `python3 tools/export.py` |
 
