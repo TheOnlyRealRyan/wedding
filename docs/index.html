@@ -18,7 +18,7 @@
 <link rel="icon" href="assets/icon.png">
 <link rel="apple-touch-icon" href="assets/icon.png">
 <link rel="preload" href="assets/fonts/gloock-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=2c97cdbe95">
+<link rel="stylesheet" href="style.css?v=b21003d283">
 <script>
 // Animations: the guest's own choice wins, otherwise their device setting. Set before the page draws.
 { let v = null; try { v = localStorage.getItem("animations"); } catch {}
@@ -49,10 +49,12 @@
 <section class="story">
   <div class="wrap">
     <div>
-      <h2>We met through orchestra</h2>
-      <p>We went to high school together and got to know each other in orchestra. <span data-in="open closed">We live in Cape Town now, and we are coming home to Port Elizabeth to get married.</span><span data-in="done" hidden>We live in Cape Town now, and we came home to Port Elizabeth to get married.</span></p>
+      <h2 data-in="open closed">Come and celebrate with us</h2>
+      <p data-in="open closed">After six years together, we are getting married, and we would love you to be there.</p>
+      <h2 data-in="done" hidden>Thank you for celebrating with us</h2>
+      <p data-in="done" hidden>After six years together, we are married. It meant a lot to have you there.</p>
       <div class="count" id="count" data-in="open closed" role="timer" aria-label="Time until the ceremony"></div>
-      <div class="after" data-in="done" hidden><p>Thank you for celebrating with us.</p><a class="btn photos" hidden>See the photos</a></div>
+      <div data-in="done" hidden><a class="btn photos" hidden>See the photos</a></div>
     </div>
     <figure><img src="assets/us-1100.webp" srcset="assets/us-640.webp 640w, assets/us-1100.webp 1100w" sizes="(max-width:700px) 90vw, 460px" width="1100" height="1375" loading="lazy" alt="Ryan lifting Micaela off the grass beside a lake, with mountains behind them"></figure>
   </div>
@@ -84,7 +86,7 @@
       <div class="clock"><div class="digits"><i>1</i><i>5</i><i class="c">:</i><i>0</i><i>0</i></div><p>Arrive</p></div>
     </div>
     <ol class="steps">
-      <li><button type="button"><time datetime="15:00">15:00</time><b>Arrive</b><span>Allow time for the gate</span></button></li>
+      <li><button type="button"><time datetime="15:00">15:00</time><b>Arrive</b><span>The chapel is 15 minutes from the gate</span></button></li>
       <li><button type="button"><time datetime="15:45">15:45</time><b>Take your seats</b><span>We start on time</span></button></li>
       <li><button type="button"><time datetime="16:00">16:00</time><b>Ceremony</b><span>In the chapel</span></button></li>
       <li><button type="button"><time datetime="16:30">16:30</time><b>Cocktail hour</b><span>Drinks and group photos</span></button></li>
@@ -105,8 +107,8 @@
         <p class="reach"><a href="tel:+27799466184">+27 79 946 6184</a><a href="https://www.royalston.co.za/royalston-lakehouse">royalston.co.za/royalston-lakehouse</a></p>
         <a class="btn" href="https://www.google.com/maps/search/?api=1&amp;query=Royalston+Lakehouse+Wedding+Venue%2C+Farms+Port+Elizabeth%2C+Gqeberha%2C+South+Africa">Open in Google Maps</a>
       </div>
-      <div class="gate"><h3>At the gate</h3><p>Royalston is a secured wildlife estate. Allow a few extra minutes, and drive slowly for the animals.</p></div>
-      <div class="pdf" data-in="open closed"><h3>Take it with you</h3><p>The times, address and contact details on one page.</p><a class="btn" href="micaela-and-ryan-wedding-guide.pdf?v=4e15348505" download>Save as PDF</a></div>
+      <div class="gate"><h3>At the gate</h3><p>It is about a 15-minute drive from the gate to the chapel, so please be early. Royalston is a secured wildlife estate, and you will need to drive slowly for the animals.</p></div>
+      <div class="pdf" data-in="open closed"><h3>Take it with you</h3><p>The times, address and contact details on one page.</p><a class="btn" href="micaela-and-ryan-wedding-guide.pdf?v=c15cb096a3" download>Save as PDF</a></div>
     </div>
   </div>
 </section>
@@ -179,7 +181,7 @@
   </div>
 </section>
 </main>
-<footer><p>Micaela and Ryan, 25 September 2027 <a data-in="open closed" href="micaela-and-ryan-wedding-guide.pdf?v=4e15348505" download>Save the details as a PDF</a></p></footer>
+<footer><p>Micaela and Ryan, 25 September 2027 <a data-in="open closed" href="micaela-and-ryan-wedding-guide.pdf?v=c15cb096a3" download>Save the details as a PDF</a></p></footer>
 
 <!-- Printed page. It is what the PDF is made from and what appears if someone prints the site.
      The programme is copied in from the section above by site.js. -->
@@ -197,7 +199,7 @@
   </div>
   <div class="gb">
     <section><h3>Venue</h3><p>Royalston Lakehouse Wedding Venue<br>Kragga Kamma Road, Gqeberha<br><a href="tel:+27799466184">+27 79 946 6184</a><br><a href="https://www.royalston.co.za/royalston-lakehouse">royalston.co.za/royalston-lakehouse</a></p></section>
-    <section><h3>At the gate</h3><p>Royalston is a secured wildlife estate. Allow a few extra minutes, and drive slowly for the animals.</p></section>
+    <section><h3>At the gate</h3><p>It is about a 15-minute drive from the gate to the chapel, so please be early. Royalston is a secured wildlife estate, and you will need to drive slowly for the animals.</p></section>
   </div>
   <div class="gq">
     <a href="https://www.google.com/maps/search/?api=1&amp;query=Royalston+Lakehouse+Wedding+Venue%2C+Farms+Port+Elizabeth%2C+Gqeberha%2C+South+Africa"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 49 49" class="segno"><path class="qrline" stroke="#3a2118" d="M0 0.5h7m2 0h2m1 0h1m1 0h1m1 0h3m11 0h2m5 0h1m2 0h1m1 0h7m-49 1h1m5 0h1m2 0h4m7 0h3m1 0h2m1 0h1m1 0h2m2 0h2m1 0h5m1 0h1m5 0h1m-49 1h1m1 0h3m1 0h1m1 0h3m2 0h4m1 0h1m4 0h4m1 0h2m2 0h1m2 0h2m2 0h2m1 0h1m1 0h3m1 0h1m-49 1h1m1 0h3m1 0h1m1 0h1m4 0h4m2 0h1m4 0h3m2 0h3m2 0h4m1 0h1m2 0h1m1 0h3m1 0h1m-49 1h1m1 0h3m1 0h1m1 0h3m1 0h1m3 0h3m2 0h6m3 0h2m3 0h1m1 0h1m4 0h1m1 0h3m1 0h1m-49 1h1m5 0h1m1 0h2m2 0h2m5 0h1m2 0h1m3 0h1m4 0h1m1 0h2m2 0h2m3 0h1m5 0h1m-49 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-41 1h2m3 0h1m3 0h1m4 0h1m3 0h1m1 0h1m1 0h1m1 0h2m1 0h1m1 0h2m-39 1h1m1 0h5m4 0h4m5 0h7m2 0h3m2 0h4m2 0h1m1 0h5m-46 1h1m1 0h3m1 0h1m1 0h1m5 0h1m1 0h3m1 0h1m1 0h3m3 0h2m5 0h2m4 0h3m2 0h1m-47 1h1m1 0h2m1 0h2m1 0h1m1 0h2m2 0h2m1 0h1m1 0h1m1 0h1m1 0h3m4 0h2m1 0h2m1 0h1m7 0h2m1 0h1m-47 1h1m1 0h1m3 0h3m2 0h1m1 0h1m2 0h1m2 0h1m2 0h1m2 0h3m2 0h2m3 0h1m6 0h1m2 0h2m-49 1h1m1 0h2m2 0h4m2 0h1m1 0h1m1 0h1m1 0h1m2 0h7m2 0h2m1 0h1m1 0h2m1 0h2m5 0h2m-47 1h2m1 0h1m1 0h1m2 0h2m1 0h2m1 0h1m1 0h5m1 0h1m2 0h1m2 0h5m2 0h1m1 0h1m4 0h2m1 0h3m-44 1h1m1 0h4m1 0h2m3 0h1m3 0h3m1 0h1m1 0h2m3 0h5m2 0h1m1 0h1m2 0h1m1 0h1m1 0h2m-49 1h4m1 0h1m9 0h2m2 0h2m1 0h1m2 0h1m1 0h1m1 0h1m3 0h3m1 0h1m1 0h6m3 0h1m-47 1h1m1 0h3m5 0h1m1 0h2m4 0h2m1 0h2m3 0h1m2 0h2m2 0h2m3 0h4m1 0h2m-46 1h2m1 0h2m1 0h3m2 0h1m2 0h2m1 0h2m1 0h1m1 0h1m1 0h1m1 0h3m2 0h1m4 0h1m1 0h1m1 0h3m-44 1h1m1 0h2m2 0h1m2 0h1m2 0h2m1 0h1m2 0h2m2 0h3m1 0h1m1 0h1m1 0h7m1 0h1m6 0h1m1 0h2m-48 1h3m1 0h1m1 0h1m3 0h1m5 0h1m1 0h1m3 0h1m1 0h5m4 0h1m2 0h1m1 0h6m-45 1h2m1 0h5m3 0h3m2 0h2m2 0h5m1 0h1m2 0h1m1 0h1m1 0h1m2 0h3m1 0h3m3 0h1m1 0h1m-48 1h1m1 0h1m3 0h2m2 0h1m3 0h1m3 0h1m3 0h10m2 0h1m6 0h3m1 0h3m-49 1h1m1 0h1m1 0h5m1 0h4m2 0h3m1 0h8m4 0h3m1 0h1m1 0h1m1 0h5m2 0h2m-49 1h2m2 0h1m3 0h2m1 0h2m1 0h1m1 0h7m3 0h1m1 0h1m11 0h1m3 0h2m1 0h1m-48 1h2m1 0h2m1 0h1m1 0h1m1 0h3m2 0h1m1 0h2m1 0h3m1 0h1m1 0h1m2 0h1m1 0h1m1 0h1m1 0h2m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m-44 1h2m3 0h3m2 0h5m1 0h1m2 0h1m3 0h1m1 0h5m2 0h3m1 0h2m3 0h1m-45 1h2m2 0h5m1 0h1m4 0h1m2 0h3m1 0h5m1 0h1m3 0h3m1 0h1m1 0h1m1 0h5m2 0h2m-49 1h2m6 0h2m1 0h4m1 0h1m1 0h3m3 0h1m3 0h1m3 0h1m1 0h1m5 0h2m6 0h1m-49 1h2m1 0h1m2 0h2m2 0h2m2 0h1m1 0h1m1 0h2m4 0h1m4 0h3m2 0h4m1 0h2m4 0h2m1 0h1m-49 1h1m1 0h4m4 0h5m2 0h1m3 0h3m1 0h3m1 0h4m2 0h1m1 0h1m2 0h2m1 0h1m1 0h1m-44 1h1m1 0h3m1 0h1m1 0h2m1 0h7m1 0h2m2 0h1m1 0h1m1 0h1m4 0h2m1 0h2m2 0h2m1 0h1m2 0h2m-47 1h2m4 0h1m2 0h1m1 0h1m7 0h1m1 0h1m2 0h1m3 0h1m2 0h1m4 0h1m2 0h2m2 0h1m1 0h2m-49 1h8m2 0h1m1 0h5m1 0h1m1 0h2m1 0h1m1 0h1m1 0h1m1 0h2m3 0h3m2 0h3m2 0h5m-49 1h1m2 0h2m2 0h3m2 0h1m1 0h6m1 0h2m1 0h2m4 0h1m4 0h2m4 0h1m1 0h1m3 0h1m-46 1h5m5 0h3m2 0h1m1 0h1m1 0h1m1 0h2m2 0h1m1 0h2m2 0h2m1 0h1m1 0h3m1 0h2m1 0h1m1 0h2m-46 1h3m5 0h1m1 0h1m1 0h1m6 0h3m1 0h4m2 0h1m2 0h1m1 0h2m1 0h1m2 0h1m3 0h2m-49 1h1m2 0h7m2 0h1m1 0h1m1 0h1m1 0h1m1 0h2m1 0h2m1 0h1m2 0h2m4 0h2m1 0h2m1 0h4m1 0h3m-47 1h2m3 0h4m1 0h1m3 0h1m1 0h2m1 0h1m1 0h2m4 0h2m2 0h1m1 0h3m3 0h3m1 0h1m-45 1h1m3 0h6m2 0h1m1 0h1m3 0h1m3 0h1m3 0h1m3 0h1m1 0h3m2 0h5m1 0h1m3 0h1m-48 1h3m5 0h1m4 0h1m1 0h1m1 0h1m1 0h2m4 0h5m1 0h1m1 0h1m2 0h2m1 0h2m1 0h1m1 0h1m1 0h1m-48 1h3m3 0h2m1 0h1m1 0h2m2 0h1m1 0h4m1 0h5m2 0h2m3 0h15m-41 1h1m3 0h1m1 0h1m6 0h2m3 0h2m1 0h2m1 0h1m2 0h3m2 0h1m3 0h1m1 0h2m-48 1h7m2 0h1m1 0h1m1 0h2m2 0h6m1 0h1m1 0h3m2 0h4m2 0h2m1 0h1m1 0h1m1 0h5m-49 1h1m5 0h1m1 0h3m2 0h2m1 0h7m3 0h1m1 0h1m3 0h2m6 0h1m3 0h1m2 0h2m-49 1h1m1 0h3m1 0h1m1 0h1m1 0h1m3 0h1m3 0h1m3 0h5m4 0h1m1 0h4m1 0h1m1 0h5m1 0h1m1 0h1m-49 1h1m1 0h3m1 0h1m1 0h2m1 0h1m1 0h1m2 0h1m2 0h4m6 0h2m1 0h1m2 0h1m1 0h1m1 0h2m1 0h3m3 0h1m-49 1h1m1 0h3m1 0h1m1 0h3m1 0h1m1 0h1m3 0h1m1 0h1m2 0h3m1 0h1m3 0h2m1 0h3m1 0h1m4 0h1m-44 1h1m5 0h1m4 0h1m2 0h1m2 0h4m1 0h3m2 0h1m1 0h1m3 0h1m2 0h1m1 0h1m1 0h3m2 0h1m2 0h1m-49 1h7m1 0h4m1 0h1m1 0h1m1 0h4m2 0h3m2 0h1m6 0h5m2 0h1m3 0h3"/></svg><span><b>Open the map</b>Scan to see the venue on Google Maps</span></a>
