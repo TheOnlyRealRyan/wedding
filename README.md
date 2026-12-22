@@ -11,12 +11,13 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves the `docs
 | --- | --- |
 | Times of the day | `docs/index.html`, the list under "The day". The lake scene reads its times from that list |
 | Venue, travel and accommodation text | `docs/index.html` |
+| PDF guide | Made from the `.guide` block at the end of `docs/index.html`, which copies in the times and directions. After changing any details, run `python3 tools/make_pdf.py` and push the new PDF |
 | RSVP questions | The form in `docs/index.html` posts to a Google Form. Each `entry.…` name matches a question there, so change both together |
 | Calendar entry | `docs/calendar.ics` and the Google Calendar link in `docs/index.html` |
 | Colours | `docs/style.css`, the variables in `:root` |
 | Redraw the flowers | Edit `tools/bouquet.py`, then run `python3 tools/export.py` |
 
-This repository and the site are public. Keep guest names, phone numbers, email addresses and costs out of both. The page asks search engines not to index it, but anyone with the link can open it.
+This repository and the site are public. Keep guest names, personal phone numbers, email addresses and costs out of both. The phone number shown is the one the venue publishes. The page asks search engines not to index it, but anyone with the link can open it.
 
 RSVP answers go to a private Google Sheet, never to this repository. To close RSVPs, stop accepting responses in the Google Form and remove the form from the page.
 
