@@ -5,13 +5,25 @@
   const root = document.documentElement, still = { get matches() { return root.classList.contains("still"); } };
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
+  /* ---- Which version of the page to show ----
+     "open" until the RSVP deadline, "closed" from 1 August, "done" from midnight after the wedding.
+     Anything in index.html with a data-in list shows only in those versions.
+     To see another version, add a date to the address: ryanandmicaela.co.za/?on=2027-08-02 */
+  const PHOTOS = "";                                        // after the wedding: put the link to the photos between the quotes
+  const RSVP_CLOSES = Date.UTC(2027, 6, 31, 22, 0, 0), WEDDING_ENDS = Date.UTC(2027, 8, 25, 22, 0, 0);
+  const preview = Date.parse((new URLSearchParams(location.search).get("on") || "") + "T12:00:00+02:00"), shift = preview ? preview - Date.now() : 0;
+  const clock = () => Date.now() + shift, phase = () => clock() >= WEDDING_ENDS ? "done" : clock() >= RSVP_CLOSES ? "closed" : "open";
+  const showPhase = () => $$("[data-in]").forEach(el => { el.hidden = !el.dataset.in.split(" ").includes(phase()); });
+  if (PHOTOS) $$(".photos").forEach(a => { a.href = PHOTOS; a.hidden = false; });
+  showPhase();
+
   /* ---- Live countdown to the ceremony: 16:00 South African time ---- */
   const START = Date.UTC(2027, 8, 25, 14, 0, 0), count = $("#count"), units = ["day", "hr", "min", "sec"];
   const boxes = units.map(() => { const s = document.createElement("span"); s.append(document.createElement("b"), document.createElement("em")); s.lastChild.style.fontStyle = "normal"; return s; });
   count.append(...boxes);
   (function tick() {
-    const left = Math.ceil((START - Date.now()) / 1000);
-    if (left <= 0) { count.textContent = left > -6 * 3600 ? "It is happening now" : "Thank you for celebrating with us"; return; }
+    const left = Math.ceil((START - clock()) / 1000);
+    if (left <= 0) { count.textContent = "It is happening now"; return; }
     [Math.floor(left / 86400), Math.floor(left / 3600) % 24, Math.floor(left / 60) % 60, left % 60].forEach((v, n) => {
       const num = boxes[n].firstChild, text = n > 1 ? String(v).padStart(2, "0") : String(v);
       if (num.childElementCount !== text.length) num.replaceChildren(...[...text].map(() => document.createElement("i")));
@@ -140,7 +152,7 @@
       const on = s.checked;
       try { localStorage.setItem("animations", on ? "on" : "off"); } catch {}
       // The day section changes height, so hold on to whatever the guest is looking at.
-      const near = [on ? stage : pin, $("#venue"), $("#rsvp")].filter(e => e.getBoundingClientRect().top < innerHeight * .5).pop(), y = near?.getBoundingClientRect().top;
+      const near = [on ? stage : pin, $("#venue"), $("#rsvp")].filter(e => e.offsetWidth && e.getBoundingClientRect().top < innerHeight * .5).pop(), y = near?.getBoundingClientRect().top;
       root.classList.toggle("still", !on); root.classList.toggle("motion", on);
       switches.forEach(o => { o.checked = on; });
       held = null; clearTimeout(rest);
@@ -152,12 +164,12 @@
   });
 
   /* ---- Maid of honour's number: written into the page only when a guest asks, so bots cannot simply copy it ---- */
-  $(".ask button").addEventListener("click", e => {
+  $$(".ask button").forEach(b => b.addEventListener("click", e => {
     const box = e.target.parentElement, n = [...atob(box.dataset.n)].reverse().join("");
     const link = (href, text) => { const a = document.createElement("a"); a.href = href; a.textContent = text; return a; };
     box.replaceChildren(link("tel:+" + n, `+${n.slice(0, 2)} ${n.slice(2, 4)} ${n.slice(4, 7)} ${n.slice(7)}`), link("https://wa.me/" + n, "WhatsApp"));
     box.firstChild.focus();
-  });
+  }));
 
   /* ---- Printed page: reuse the programme ---- */
   $("#g-day").append(...steps.map(li => {
@@ -173,12 +185,13 @@
   const form = $("#rsvp-form"), card = $(".card"), thanks = $(".thanks"), err = $(".err"), send = $("button[type=submit]", form);
   form.addEventListener("submit", async e => {
     e.preventDefault();
+    if (phase() !== "open") { showPhase(); return; }          // the page was left open past the deadline
     const data = new FormData(form), name = data.get("entry.1543143767").trim(), yes = data.get("entry.1407346620") === "Yes";
     const nameBox = form.elements["entry.1543143767"];
     nameBox.setCustomValidity(name ? "" : "Please enter your name.");
     if (!form.reportValidity()) return;
     const bot = data.get("website"); data.delete("website");
-    if (!yes) { data.set("entry.1453019575", ""); data.set("entry.766259440", ""); }
+    if (!yes) { data.set("entry.1453019575", ""); data.set("entry.766259440", ""); data.set("entry.539797856", ""); }
     err.hidden = true; send.disabled = true; send.textContent = "Sending";
     try {
       // Google does not let other sites read its reply, so only a failed connection can be detected here.

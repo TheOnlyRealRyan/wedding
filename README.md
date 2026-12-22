@@ -16,7 +16,10 @@ Run `python3 tools/stamp.py` before every push, so returning visitors get the ne
 | PDF guide | Made from the `.guide` block at the end of `docs/index.html`, which copies in the times. After changing any details, run `python3 tools/make_pdf.py` and push the new PDF |
 | Gift registry | The Yuppiechef link appears twice in `docs/index.html`: the Registry section and the PDF block |
 | Maid of honour's number | `data-n` in `docs/index.html`: the digits reversed, then base64. This keeps bots away but is not secret |
-| RSVP deadline | Shown in the RSVP section and on the PDF block, both in `docs/index.html`. Nothing closes automatically |
+| RSVP deadline | Three places: the text in the RSVP section and PDF block of `docs/index.html`, `RSVP_CLOSES` in `docs/site.js`, and the closing date in the Google Form (Published, then Accepting responses) |
+| After the wedding | The page changes by itself at midnight on the day. Put the photo link in `PHOTOS` at the top of `docs/site.js` and a button appears |
+| See a later version of the page | Add a date to the address, such as `?on=2027-08-02` or `?on=2027-10-01` |
+| Link preview picture | `python3 tools/share.py` |
 | RSVP questions | The form in `docs/index.html` posts to a Google Form. Each `entry.…` name matches a question there, so change both together |
 | Calendar entry | `docs/calendar.ics` and the Google Calendar link in `docs/index.html` |
 | Web address | `docs/CNAME` and the repo's Pages settings. The domain is registered at GoDaddy: four A records and `www` point to GitHub Pages, plus a TXT record that proves ownership. The address also appears in `docs/index.html` (link preview, calendar link, PDF block and QR code) and `docs/calendar.ics` |
@@ -25,6 +28,6 @@ Run `python3 tools/stamp.py` before every push, so returning visitors get the ne
 
 This repository and the site are public. Keep guest names, personal phone numbers, email addresses and costs out of both. The phone number shown is the one the venue publishes. The page asks search engines not to index it, but anyone with the link can open it.
 
-RSVP answers go to a private Google Sheet, never to this repository. To close RSVPs, stop accepting responses in the Google Form and remove the form from the page.
+RSVP answers go to a private Google Sheet, never to this repository. RSVPs close by themselves at the end of 31 July 2027.
 
 Fonts are Gloock and Hanken Grotesk, under the SIL Open Font License (licences in `docs/assets/fonts`).
