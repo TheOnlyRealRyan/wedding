@@ -1,0 +1,15 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Micaela and Ryan//Wedding//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:wedding-20270925@theonlyrealryan.github.io
+DTSTAMP:20261222T100000Z
+DTSTART:20270925T130000Z
+DTEND:20270925T210000Z
+SUMMARY:Micaela and Ryan's wedding
+LOCATION:Royalston Lakehouse\, Kragga Kamma Road\, Gqeberha
+DESCRIPTION:Guests arrive from 15:00. Ceremony at 16:00.\nhttps://theonlyrealryan.github.io/wedding/
+END:VEVENT
+END:VCALENDAR
