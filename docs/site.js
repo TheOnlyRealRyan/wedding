@@ -132,7 +132,7 @@
   document.fonts?.ready.then(() => { measure(); onScroll(); });
   measure(); show(still.matches ? hours[2] : now); onScroll();
 
-  /* ---- Animation switches: both stay in step, and the choice is remembered on this device ---- */
+  /* ---- Animation switch: the choice is remembered on this device ---- */
   const switches = $$(".switch input");
   switches.forEach(s => {
     s.checked = !still.matches;
