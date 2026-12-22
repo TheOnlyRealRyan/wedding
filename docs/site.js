@@ -139,13 +139,14 @@
     s.addEventListener("change", () => {
       const on = s.checked;
       try { localStorage.setItem("animations", on ? "on" : "off"); } catch {}
-      const y = s.getBoundingClientRect().top;
+      // The day section changes height, so hold on to whatever the guest is looking at.
+      const near = [on ? stage : pin, $("#travel"), $("#rsvp")].filter(e => e.getBoundingClientRect().top < innerHeight * .5).pop(), y = near?.getBoundingClientRect().top;
       root.classList.toggle("still", !on); root.classList.toggle("motion", on);
       switches.forEach(o => { o.checked = on; });
       held = null; clearTimeout(rest);
       if (!on) aim(now);
       measure();
-      scrollBy({ top: s.getBoundingClientRect().top - y, behavior: "instant" });   // keep the switch under the finger
+      if (near) scrollBy({ top: near.getBoundingClientRect().top - y, behavior: "instant" });
       onScroll();
     });
   });
