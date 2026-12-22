@@ -12,6 +12,7 @@ Plain HTML, CSS and JavaScript with no build step. GitHub Pages serves the `docs
 | Times of the day | `docs/index.html`, the list under "The day". The lake scene reads its times from that list |
 | Venue, travel and accommodation text | `docs/index.html` |
 | PDF guide | Made from the `.guide` block at the end of `docs/index.html`, which copies in the times and directions. After changing any details, run `python3 tools/make_pdf.py` and push the new PDF |
+| RSVP deadline | Shown in the RSVP section and on the PDF block, both in `docs/index.html`. Nothing closes automatically |
 | RSVP questions | The form in `docs/index.html` posts to a Google Form. Each `entry.…` name matches a question there, so change both together |
 | Calendar entry | `docs/calendar.ics` and the Google Calendar link in `docs/index.html` |
 | Colours | `docs/style.css`, the variables in `:root` |

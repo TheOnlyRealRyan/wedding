@@ -2,7 +2,7 @@
 {
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
-  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const root = document.documentElement, still = { get matches() { return root.classList.contains("still"); } };
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
   /* ---- Live countdown to the ceremony: 16:00 South African time ---- */
@@ -100,11 +100,12 @@
   }
   function aim(h) {
     goal = clamp(h, hours[0], hours[last5]);
-    if (still.matches) { goal = hours[Math.round(toIndex(goal))]; return show(goal); }
+    if (still.matches) { cancelAnimationFrame(raf); raf = 0; goal = hours[Math.round(toIndex(goal))]; return show(goal); }
     if (!raf) raf = requestAnimationFrame(glide);
   }
   const stage = $(".stage"), pin = $(".pin");
   function followScroll() {
+    if (still.matches) return;                              // with animations off, only a tap changes the scene
     if (held !== null) { if (Math.abs(scrollY - held) < 260) return; held = null; }
     let h;
     if (innerWidth > 900) {
@@ -129,7 +130,25 @@
   addEventListener("scroll", onScroll, { passive: true });
   addEventListener("resize", () => { measure(); step = -1; show(now); onScroll(); });
   document.fonts?.ready.then(() => { measure(); onScroll(); });
-  measure(); show(now); onScroll();
+  measure(); show(still.matches ? hours[2] : now); onScroll();
+
+  /* ---- Animation switches: both stay in step, and the choice is remembered on this device ---- */
+  const switches = $$(".switch input");
+  switches.forEach(s => {
+    s.checked = !still.matches;
+    s.addEventListener("change", () => {
+      const on = s.checked;
+      try { localStorage.setItem("animations", on ? "on" : "off"); } catch {}
+      const y = s.getBoundingClientRect().top;
+      root.classList.toggle("still", !on); root.classList.toggle("motion", on);
+      switches.forEach(o => { o.checked = on; });
+      held = null; clearTimeout(rest);
+      if (!on) aim(now);
+      measure();
+      scrollBy({ top: s.getBoundingClientRect().top - y, behavior: "instant" });   // keep the switch under the finger
+      onScroll();
+    });
+  });
 
   /* ---- Printed page: reuse the programme and the directions ---- */
   $("#g-day").append(...steps.map(li => {
