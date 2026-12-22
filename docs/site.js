@@ -171,11 +171,13 @@
     box.firstChild.focus();
   }));
 
-  /* ---- Printed page: reuse the programme ---- */
+  /* ---- Printed page: reuse the programme and the gate directions ---- */
   $("#g-day").append(...steps.map(li => {
     const tr = document.createElement("tr"), a = document.createElement("td"), b = document.createElement("td");
     a.textContent = $("time", li).textContent; b.append($("b", li).cloneNode(true), $("span", li).cloneNode(true)); tr.append(a, b); return tr;
   }));
+
+  $("#g-steps").append(...$$("#gate-steps li").map(li => li.cloneNode(true)));
 
   /* ---- Calendar menus close when you click elsewhere or press Escape ---- */
   addEventListener("click", e => $$(".cal[open]").forEach(d => { if (!d.contains(e.target) || e.target.closest(".cal a")) d.open = false; }));
