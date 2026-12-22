@@ -1,4 +1,7 @@
 "use strict";
+// Paste the link to the gift registry between the quotes. The button then appears in the Registry section.
+const REGISTRY_URL = "";
+
 {
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -26,7 +29,7 @@
   })();
 
   /* ---- Navigation: the pill slides to the section on screen ---- */
-  const nav = $(".nav"), links = $$(".nav a"), targets = links.map(a => $(a.hash));
+  const nav = $(".nav"), links = $$(".nav a").filter(a => a.offsetWidth), targets = links.map(a => $(a.hash));
   function markNav() {
     let on = -1;
     targets.forEach((t, i) => { if (t.getBoundingClientRect().top < innerHeight * .45) on = i; });
@@ -149,6 +152,20 @@
       if (near) scrollBy({ top: near.getBoundingClientRect().top - y, behavior: "instant" });
       onScroll();
     });
+  });
+
+  /* ---- Registry link ---- */
+  if (REGISTRY_URL) {
+    $("#registry-text").textContent = "If you would like to give us something, this is our gift list.";
+    $("#registry-link").href = REGISTRY_URL; $("#registry-link").hidden = false;
+  }
+
+  /* ---- Maid of honour's number: written into the page only when a guest asks, so bots cannot simply copy it ---- */
+  $(".ask button").addEventListener("click", e => {
+    const box = e.target.parentElement, n = [...atob(box.dataset.n)].reverse().join("");
+    const link = (href, text) => { const a = document.createElement("a"); a.href = href; a.textContent = text; return a; };
+    box.replaceChildren(link("tel:+" + n, `+${n.slice(0, 2)} ${n.slice(2, 4)} ${n.slice(4, 7)} ${n.slice(7)}`), link("https://wa.me/" + n, "WhatsApp"));
+    box.firstChild.focus();
   });
 
   /* ---- Printed page: reuse the programme and the directions ---- */
