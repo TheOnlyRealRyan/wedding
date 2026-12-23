@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#3a2118">
+<title>Venue designer</title>
+<link rel="icon" href="../assets/icon.png">
+<link rel="stylesheet" href="planner.css?v=49f5dab0af">
+<script src="planner.js?v=eee2e11918" defer></script>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <h1>Venue designer</h1>
+    <p id="tally" aria-live="polite"></p>
+    <button id="status" class="status" type="button" data-act="connect"></button>
+    <div class="tools">
+      <button type="button" class="ic" data-act="undo" aria-label="Undo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3"/></svg></button>
+      <button type="button" class="ic" data-act="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)"><svg viewBox="0 0 24 24"><path d="m16 5 4 4-4 4M20 9H10a5 5 0 0 0 0 10h3"/></svg></button>
+      <details class="menu"><summary class="btn">File</summary><div>
+        <button type="button" data-act="print">Print or save as PDF</button>
+        <button type="button" data-act="export">Download a backup</button>
+        <button type="button" data-act="import">Open a backup</button>
+        <button type="button" data-act="connect">Connect the guest sheet</button>
+        <button type="button" data-act="clear">Start again</button>
+      </div></details>
+    </div>
+  </header>
+
+  <aside class="panel guests" id="guests" aria-label="Guests">
+    <div class="head"><h2>Guests</h2><span id="left"></span></div>
+    <div class="row"><input id="find" type="search" placeholder="Find a guest" aria-label="Find a guest"></div>
+    <div class="seg" id="filter" role="group" aria-label="Show"><button type="button" data-f="open" aria-pressed="true">To seat</button><button type="button" data-f="all" aria-pressed="false">Everyone</button></div>
+    <ul id="list"></ul>
+    <div class="row foot"><button type="button" class="btn" data-act="addguest">Add a guest</button><button type="button" class="btn" data-act="paste">Import names</button></div>
+  </aside>
+
+  <main class="stage">
+    <div class="palette" id="palette" role="toolbar" aria-label="Add to the room"></div>
+    <div class="canvas">
+      <svg id="svg" tabindex="0" role="application" aria-label="Floor plan. Drag items to move them. Use the arrow keys to nudge the selected item."></svg>
+      <div class="hint" id="hint" hidden></div>
+      <div class="zoom">
+        <button type="button" class="ic" data-act="out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+        <button type="button" class="btn" data-act="fit">Fit</button>
+        <button type="button" class="ic" data-act="in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button>
+        <label class="tick"><input type="checkbox" id="names"> Names</label>
+        <label class="tick"><input type="checkbox" id="snap" checked> Snap</label>
+      </div>
+    </div>
+  </main>
+
+  <aside class="panel inspect" id="inspect" aria-label="Edit"></aside>
+
+  <nav class="tabs" aria-label="Panels">
+    <button type="button" data-tab="guests">Guests</button><button type="button" data-tab="add">Add</button><button type="button" data-tab="inspect">Edit</button>
+  </nav>
+</div>
+<div id="toast" role="status" hidden></div>
+<dialog id="dlg"></dialog>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<section id="paper" aria-hidden="true"></section>
+</body>
+</html>

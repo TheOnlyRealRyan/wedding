@@ -23,11 +23,18 @@ Run `python3 tools/stamp.py` before every push, so returning visitors get the ne
 | RSVP questions | The form in `docs/index.html` posts to a Google Form. Each `entry.…` name matches a question there, so change both together |
 | Calendar entry | `docs/calendar.ics` and the Google Calendar link in `docs/index.html` |
 | Web address | `docs/CNAME` and the repo's Pages settings. The domain is registered at GoDaddy: four A records and `www` point to GitHub Pages, plus a TXT record that proves ownership. The address also appears in `docs/index.html` (link preview, calendar link, PDF block and QR code) and `docs/calendar.ics` |
+| Venue designer | `docs/venueDesigner/`, a seating and floor plan tool for us at `/venueDesigner/`. Nothing on the guest site links to it. See below |
 | Colours | `docs/style.css`, the variables in `:root` |
 | Redraw the flowers | Edit `tools/bouquet.py`, then run `python3 tools/export.py` |
 
 This repository and the site are public. Keep guest names, personal phone numbers, email addresses and costs out of both. The phone number shown is the one the venue publishes. The page asks search engines not to index it, but anyone with the link can open it.
 
 RSVP answers go to a private Google Sheet, never to this repository. RSVPs close by themselves at the end of 31 July 2027.
+
+## Venue designer
+
+`/venueDesigner/` is where we plan the room and seat guests. The page is public but holds no names: opened by anyone else, it is an empty planner. Names are pasted in, or loaded from our private sheet, and the plan is kept in the browser and in that sheet.
+
+To connect the sheet, `tools/venue-designer.gs` goes into the guest sheet itself (Extensions, then Apps Script). Set `KEY` there to a long random value and deploy it as a web app that runs as you, with access for anyone. Never commit the real key or the web app address. The script reads the "Guest List" tab and writes only to two tabs of its own, "Seating plan" and "Venue designer data".
 
 Fonts are Gloock and Hanken Grotesk, under the SIL Open Font License (licences in `docs/assets/fonts`).
