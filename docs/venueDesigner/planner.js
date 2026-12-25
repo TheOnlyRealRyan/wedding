@@ -22,11 +22,8 @@ const COLOURS = ['#f6e3c8', '#d9d3ea', '#cfe0d6', '#f7d9de', '#cddfec', '#ece4df
 const COUPLE = [{ id: 'micaela', name: 'Micaela', diet: '', src: 'couple' }, { id: 'ryan', name: 'Ryan', diet: '', src: 'couple' }];
 
 /* ---------- State ---------- */
-const STORE = 'venue-designer', LINK = 'venue-designer-link', BASE = 'venue-designer-base'; // BASE: the shared plan as this device last saw it
 const box = (w, h) => [[0, 0], [w, 0], [w, h], [0, h]];
 const blank = () => ({ v: 1, room: box(2000, 1200), items: [], guests: COUPLE.map(g => ({ ...g })) });
-const readStore = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
-const writeStore = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 
 const num = (v, lo, hi, d) => Number.isFinite(+v) && v !== null ? clamp(+v, lo, hi) : d;
 /* Backups and the sheet are outside data: keep only what the planner understands. */
@@ -80,7 +77,7 @@ function merge(base, mine, theirs) {
 }
 
 let doc = clean(readStore(STORE)) || blank();
-let link = readStore(LINK); // {url, key, rev, dirty}. Without its key there is no plan to work on, see gate()
+let link = readLink(); // {url, key, rev, dirty}. Without its key there is no plan to work on, see gate()
 const past = [], future = [];
 let sel = new Set(), held = null, tool = null, roomMode = false, roomSel = null, filter = 'open', guides = [];
 const view = { x: 0, y: 0, s: .5 };
@@ -704,8 +701,27 @@ const buttons = (ok, no = 'Cancel') => `<div class="acts"><button class="btn" va
 function showTab(t) {
   const now = document.querySelector('.tabs .on')?.dataset.tab, next = t === now ? null : t;
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === next));
-  $('#guests').classList.toggle('show', next === 'guests'); $('#inspect').classList.toggle('show', next === 'inspect'); $('#palette').classList.toggle('show', next === 'add');
+  $('#guests').classList.toggle('show', next === 'guests'); $('#inspect').classList.toggle('show', next === 'inspect'); $('#palette').classList.toggle('show', next === 'add'); $('#grip').hidden = !next;
 }
+/* On narrow windows the panels open from the bottom. The grip on their top edge drags them up, down or shut. */
+const grip = $('#grip'), SIZE = 'venue-designer-panel';
+const roomFor = () => Math.max(160, innerHeight - $('.top').offsetHeight - $('.tabs').offsetHeight - 24);
+let tall = num(readStore(SIZE), 120, 4000, 0) || Math.min(innerHeight * .56, 480);
+function sizePanel(h = tall) { const v = clamp(h, 0, roomFor()); document.documentElement.style.setProperty('--sheet', v + 'px'); grip.setAttribute('aria-valuenow', Math.round(v / roomFor() * 100)); return v; }
+const openTab = () => document.querySelector('.tabs .on')?.dataset.tab;
+function endSize(h) { if (h < 100) showTab(null); else { tall = h; writeStore(SIZE, Math.round(h)); } sizePanel(); } // dragged right down: shut it, and open at the old size next time
+grip.addEventListener('pointerdown', e => {
+  if (e.button) return; e.preventDefault(); grip.focus({ preventScroll: true }); grip.setPointerCapture(e.pointerId);
+  const y = e.clientY, from = sizePanel(); let h = from;
+  const move = ev => { h = sizePanel(from + y - ev.clientY); };
+  const end = ev => { for (const [t, f] of [['pointermove', move], ['pointerup', end], ['pointercancel', end]]) grip.removeEventListener(t, f); ev.type === 'pointerup' ? endSize(h) : sizePanel(); };
+  grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
+});
+grip.addEventListener('keydown', e => {
+  const d = { ArrowUp: 40, ArrowDown: -40 }[e.key]; if (!d) return;
+  e.preventDefault(); e.stopPropagation(); const t = openTab(); endSize(sizePanel(sizePanel() + d)); if (!openTab()) $(`.tabs [data-tab=${t}]`).focus();
+});
+addEventListener('resize', () => sizePanel()); sizePanel();
 $('.tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.tab); });
 
 const actions = {
@@ -740,17 +756,11 @@ addEventListener('beforeprint', () => {
 addEventListener('afterprint', () => { $('#paper').innerHTML = ''; });
 
 /* ---------- Connection to the private sheet ---------- */
-const SHEET = 'https://script.google.com/macros/s/AKfycby6bvaywL8pT8L_YkYAC4HOYzb89JVRCxyAjZYyN_bMNEcnrJSQK3wcGAxuMgQoSD-K/exec'; // answers only to the password
-if (link && link.url !== SHEET) link = null;
 let asked = false, syncT, pushing = false, pulling = false, syncState = '', lastUse = Date.now();
 const busy = () => act || (document.activeElement?.matches('#inspect input') && Date.now() - lastUse < 15000); // never change the plan under someone's hands
-async function call(l, action, more = {}, signal) {
-  const body = JSON.stringify({ key: l.key, action, ...more });
-  let r; try { r = await fetch(l.url, { method: 'POST', body, credentials: 'omit', keepalive: action === 'save' && body.length < 20000, signal }); r = await r.json(); }
-  catch { throw Error('The plan is not answering. Check your internet connection and try again.'); }
-  if (r.error === 'key' && link === l) { l.key = null; writeStore(LINK, l); clearTimeout(syncT); gate(); } // the password was changed on another device
-  if (r.error) throw Error({ key: 'The password was changed.', password: 'That is not the password.', wait: 'Too many wrong tries. Wait ten minutes and try again.', 'no password': 'No password has been set yet.' }[r.error] || 'The sheet reported a problem: ' + r.error);
-  return r;
+async function call(l, action, more, signal) {
+  try { return await request(l, action, more, signal); }
+  catch (err) { if (err.code === 'key' && link === l) { l.key = null; writeStore(LINK, l); clearTimeout(syncT); gate(); } throw err; } // the password was changed on another device
 }
 const sheetRows = () => tables().flatMap(t => t.seats.map((id, i) => { const g = id && guest(id); return g ? [t.name, i + 1, g.name, g.diet || ''] : null; }).filter(Boolean));
 function status() { $('#status').textContent = !link ? '' : syncState || (link.dirty ? 'Saving for everyone' : 'Up to date for everyone'); }
@@ -814,9 +824,7 @@ $('#gate form').addEventListener('submit', async e => {
   e.preventDefault(); const f = e.target, b = f.querySelector('button'), p = $('#gate [role=alert]'); b.disabled = true; p.hidden = true;
   const old = link;
   try {
-    const { key } = await call({ url: SHEET }, 'login', { password: f.p.value });
-    if (!old) writeStore(BASE, null);
-    link = old ? { ...old, key } : { url: SHEET, key, rev: -1, dirty: false };
+    link = await signIn(f.p.value, old);
     await pull(true); writeStore(LINK, link); past.length = future.length = 0; f.reset(); gate(); render(); fit();
   } catch (err) { link = old; p.textContent = err.message; p.hidden = false; }
   b.disabled = false;
