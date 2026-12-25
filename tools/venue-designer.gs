@@ -5,16 +5,24 @@
  * @OnlyCurrentDoc
  */
 
-/** The key lives in this script project's properties, never in the code. test() makes it the first time. */
-const key_ = () => PropertiesService.getScriptProperties().getProperty('KEY') || '';
+/**
+ * Browsers sign in with the password and get the key back, which they then send with every request.
+ * Both live in this script project's properties, never in the code. test() makes the first key.
+ */
+const props_ = () => PropertiesService.getScriptProperties();
+const key_ = () => props_().getProperty('KEY') || '';
+const random_ = () => (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+const hash_ = (salt, text) => Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + text, Utilities.Charset.UTF_8));
 
 function doPost(e) {
   let out;
   try {
     const q = JSON.parse(e.postData.contents);
-    if (key_().length < 20 || q.key !== key_()) out = { error: 'key' };
+    if (q.action === 'login') out = login_(q);
+    else if (key_().length < 20 || q.key !== key_()) out = { error: 'key' };
     else if (q.action === 'load') out = load_();
     else if (q.action === 'save') out = save_(q);
+    else if (q.action === 'password') out = password_(q);
     else out = { error: 'unknown request' };
   } catch (err) { out = { error: String(err.message || err) }; }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
@@ -22,9 +30,25 @@ function doPost(e) {
 
 /** Run this once from the editor: it asks for permission, makes the key and shows it. */
 function test() {
-  if (!key_()) PropertiesService.getScriptProperties().setProperty('KEY', (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''));
+  if (!key_()) props_().setProperty('KEY', random_());
   console.log(guests_().length + ' rows found in the Guest List tab');
   console.log('Key for the venue designer: ' + key_());
+}
+
+function login_(q) { // twenty wrong tries stop new sign-ins for ten minutes. Browsers already signed in carry on
+  const cache = CacheService.getScriptCache(), tries = Number(cache.get('tries')) || 0, saved = props_().getProperty('PASSWORD');
+  if (tries >= 20) return { error: 'wait' };
+  if (!saved || key_().length < 20) return { error: 'no password' };
+  const [salt, hash] = saved.split(':');
+  if (hash_(salt, String(q.password || '')) !== hash) { cache.put('tries', String(tries + 1), 600); return { error: 'password' }; }
+  return { key: key_() };
+}
+
+function password_(q) { // a new password also makes a new key, so every other browser has to sign in again
+  const text = String(q.password || ''); if (text.length < 8 || text.length > 200) return { error: 'the password needs at least 8 characters' };
+  const salt = random_(), key = random_();
+  props_().setProperties({ PASSWORD: salt + ':' + hash_(salt, text), KEY: key });
+  return { key };
 }
 
 function guests_() {
@@ -47,7 +71,7 @@ function read_() { // A1 holds the version, the rows below hold the plan in piec
   return { rev: Number(v[0]) || 0, layout: v.slice(1).map(p => p.replace(/^~/, '')).join('') };
 }
 
-function load_() { return Object.assign(read_(), { guests: guests_() }); }
+function load_() { return Object.assign(read_(), { guests: guests_(), password: !!props_().getProperty('PASSWORD') }); }
 
 function save_(q) {
   const layout = String(q.layout || '');

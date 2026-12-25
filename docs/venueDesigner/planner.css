@@ -17,8 +17,7 @@ button{cursor:pointer}
 .top{grid-area:top;display:flex;align-items:center;gap:1.25rem;padding:.7rem 1.1rem;background:var(--espresso);color:var(--white)}
 #tally{color:var(--blush)}
 .tools{display:flex;align-items:center;gap:.35rem}
-.status{margin-left:auto;border:0;background:none;color:var(--blush);padding:.5rem .4rem;border-radius:8px}
-.status:hover{color:var(--white)}
+.status{margin-left:auto;color:var(--blush)}
 .top :focus-visible{outline-color:var(--petal)}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:.3rem .95rem;border:1px solid var(--line);border-radius:99px;background:var(--white);color:var(--espresso);font-weight:600;white-space:nowrap;transition:background .2s}
 .btn:hover{background:var(--mist)}
@@ -146,8 +145,12 @@ dialog::backdrop{background:#3a211880}
 dialog form{display:grid;gap:.95rem}
 dialog .acts{justify-content:flex-end}
 #gate{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:1.2rem;background:var(--espresso);color:var(--white)}
-#gate>div{max-width:34rem;display:grid;gap:1.1rem}
+#gate>div{width:min(100%,24rem);display:grid;gap:1.1rem}
 #gate h1{font-size:clamp(2.2rem,7vw,3.4rem)}
+#gate form{display:grid;gap:.9rem}
+#gate input{min-height:48px;color:var(--espresso);font-size:1.0625rem}
+#gate form span{color:var(--blush)}
+#gate form .btn{min-height:48px}
 #gate p{font-size:1.0625rem;color:var(--blush)}
 #gate .btn:not(.main){background:none;color:inherit;border-color:#ffffff66}
 #gate .btn.main{background:var(--petal);border-color:var(--petal);color:var(--espresso)}

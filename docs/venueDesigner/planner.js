@@ -80,7 +80,7 @@ function merge(base, mine, theirs) {
 }
 
 let doc = clean(readStore(STORE)) || blank();
-let link = readStore(LINK); // {url, key, rev, dirty}. Without it there is no plan to work on, see gate()
+let link = readStore(LINK); // {url, key, rev, dirty}. Without its key there is no plan to work on, see gate()
 const past = [], future = [];
 let sel = new Set(), held = null, tool = null, roomMode = false, roomSel = null, filter = 'open', guides = [];
 const view = { x: 0, y: 0, s: .5 };
@@ -717,7 +717,7 @@ const actions = {
   import: () => $('#file').click(),
   clear: () => ask(`<h2>Start again?</h2><p>This removes the room, tables and areas for everyone. Guest names stay on the list. You can undo it.</p>${buttons('Start again')}`, () => { change(() => { doc = { ...blank(), guests: doc.guests }; sel.clear(); held = null; roomSel = null; }); fit(); }),
   print: () => print(),
-  connect: () => connectDialog()
+  password: () => passwordDialog(), signout: signOut
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (b) actions[b.dataset.act]();
@@ -740,21 +740,23 @@ addEventListener('beforeprint', () => {
 addEventListener('afterprint', () => { $('#paper').innerHTML = ''; });
 
 /* ---------- Connection to the private sheet ---------- */
-const GOOD = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
-let syncT, syncing = false, syncState = '', lastUse = Date.now();
+const SHEET = 'https://script.google.com/macros/s/AKfycby6bvaywL8pT8L_YkYAC4HOYzb89JVRCxyAjZYyN_bMNEcnrJSQK3wcGAxuMgQoSD-K/exec'; // answers only to the password
+if (link && link.url !== SHEET) link = null;
+let asked = false, syncT, syncing = false, syncState = '', lastUse = Date.now();
 const busy = () => act || (document.activeElement?.matches('#inspect input') && Date.now() - lastUse < 15000); // never change the plan under someone's hands
 async function call(l, action, more = {}) {
   const body = JSON.stringify({ key: l.key, action, ...more });
   let r; try { r = await fetch(l.url, { method: 'POST', body, credentials: 'omit', keepalive: body.length < 20000 }); r = await r.json(); }
-  catch { throw Error('The sheet did not answer. Check the web app address, and that access is set to Anyone.'); }
-  if (r.error) throw Error(r.error === 'key' ? 'The sheet did not accept that key.' : 'The sheet reported a problem: ' + r.error);
+  catch { throw Error('The plan is not answering. Check your internet connection and try again.'); }
+  if (r.error === 'key' && link === l) { l.key = null; writeStore(LINK, l); clearTimeout(syncT); gate(); } // the password was changed on another device
+  if (r.error) throw Error({ key: 'The password was changed.', password: 'That is not the password.', wait: 'Too many wrong tries. Wait ten minutes and try again.', 'no password': 'No password has been set yet.' }[r.error] || 'The sheet reported a problem: ' + r.error);
   return r;
 }
 const sheetRows = () => tables().flatMap(t => t.seats.map((id, i) => { const g = id && guest(id); return g ? [t.name, i + 1, g.name, g.diet || ''] : null; }).filter(Boolean));
 function status() { $('#status').textContent = !link ? '' : syncState || (link.dirty ? 'Saving for everyone' : 'Up to date for everyone'); }
 function queueSync(ms = 400) { clearTimeout(syncT); syncT = setTimeout(push, ms); }
 async function push() {
-  if (!link?.dirty) return; if (syncing || act) return queueSync(300);
+  if (!link?.key || !link.dirty) return; if (syncing || act) return queueSync(300);
   syncing = true; const l = link, sent = JSON.stringify(doc);
   try {
     const r = await call(l, 'save', { layout: sent, rows: sheetRows(), rev: l.rev || 0 });
@@ -774,11 +776,11 @@ function take(theirs, rev) { // bring in the shared plan and keep edits made her
   doc = next; writeStore(STORE, doc); settle(); render();
 }
 async function pull(first) {
-  if (!link || syncing || busy()) return; const l = link; syncing = true;
+  if (!link?.key || syncing || busy()) return; const l = link; syncing = true;
   try {
     const r = await call(l, 'load'); if (link !== l || busy()) return;
     if (first || r.rev !== l.rev || !readStore(BASE)) take(clean(JSON.parse(r.layout || 'null')), r.rev);
-    applySheet(r.guests); syncState = '';
+    applySheet(r.guests); syncState = ''; if (r.password === false && !asked && !$('#dlg').open) { asked = true; passwordDialog(true); }
   } catch (e) { if (first) throw e; syncState = 'The sheet is not answering'; }
   finally { syncing = false; if (link === l) { if (l.dirty) queueSync(); status(); } }
 }
@@ -787,21 +789,29 @@ function applySheet(rows) {
   const b = JSON.stringify(clean(doc)), off = useGuests(list); if (JSON.stringify(clean(doc)) === b) return;
   save(); render(); if (off.length) toast(`No longer coming, so unseated: ${off.join(', ')}.`);
 }
-function gate() { // without the private link there is no plan to show, so nobody can start a second one
-  $('#gate').hidden = !!link; $('#app').inert = !link; $('#old').hidden = !doc.items.length;
+function gate() { // without the password there is no plan to show, so nobody can start a second one
+  const shut = !link?.key; $('#gate').hidden = !shut; $('#app').inert = shut; $('#old').hidden = !!link || !doc.items.length;
 }
-function connectDialog(pre) {
-  if (link && !pre) return ask(`<h2>Use it on another device</h2><p>Open this private link on each device. They all work on the same plan, and changes show everywhere within a few seconds.</p><label class="lab"><span>Private link</span><input readonly name="l" value="${esc(location.href.split('#')[0] + '#' + new URLSearchParams({ url: link.url, key: link.key }))}"></label><p class="note">Anyone with this link can see the guest names and change the plan, so send it only to people you trust.</p>${link.dirty ? '<p class="warn">The latest changes on this device are not in the shared plan yet. Disconnecting now loses them.</p>' : ''}<div class="acts"><button class="btn" value="ok">Disconnect this device</button><button type="button" class="btn" id="copy">Copy link</button><button class="btn main" value="no">Done</button></div>`, () => {
+$('#gate form').addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target, b = f.querySelector('button'), p = $('#gate [role=alert]'); b.disabled = true; p.hidden = true;
+  const old = link;
+  try {
+    const { key } = await call({ url: SHEET }, 'login', { password: f.p.value });
+    if (!old) writeStore(BASE, null);
+    link = old ? { ...old, key } : { url: SHEET, key, rev: -1, dirty: false };
+    await pull(true); writeStore(LINK, link); past.length = future.length = 0; f.reset(); gate(); render(); fit();
+  } catch (err) { link = old; p.textContent = err.message; p.hidden = false; }
+  b.disabled = false;
+});
+function passwordDialog(first) {
+  ask(`<h2>${first ? 'Choose a password' : 'Change the password'}</h2><p>${first ? 'Anyone who opens this page will need it once on each browser. After that the plan opens by itself.' : 'Every other browser will ask for the new password once.'}</p><label class="lab"><span>New password, at least 8 characters</span><input type="password" name="a" required minlength="8" maxlength="200" autocomplete="new-password"></label><label class="lab"><span>Type it again</span><input type="password" name="b" required autocomplete="new-password"></label>${buttons('Save password', first ? 'Later' : 'Cancel')}`, async f => {
+    if (f.a.value !== f.b.value) return 'The two passwords are different.';
+    const { key } = await call(link, 'password', { password: f.a.value }); link.key = key; writeStore(LINK, link); toast('Password saved.');
+  });
+}
+function signOut() {
+  ask(`<h2>Sign out on this browser?</h2><p>The shared plan is not affected.${link.dirty ? ' The latest changes made here are not saved yet and will be lost.' : ''}</p>${buttons('Sign out')}`, () => {
     link = null; for (const k of [LINK, BASE, STORE]) writeStore(k, null); clearTimeout(syncT); doc = blank(); past.length = future.length = 0; settle(); render(); gate();
-  }) || $('#copy').addEventListener('click', async e => { try { await navigator.clipboard.writeText($('#dlg input').value); e.target.textContent = 'Copied'; } catch { $('#dlg input').select(); } });
-  ask(`<h2>Open the shared plan</h2><p>${pre ? 'This link opens a shared plan. Continue only if it came from Micaela or Ryan.' : 'Paste the web app address and the key from the script in the guest sheet.'}</p><label class="lab"><span>Web app address</span><input name="u" required value="${esc(pre?.url)}" placeholder="https://script.google.com/macros/s/…/exec"></label><label class="lab"><span>Key</span><input name="k" required value="${esc(pre?.key)}" autocomplete="off"></label>${buttons('Open the plan')}`, async f => {
-    const url = f.u.value.trim(), key = f.k.value.trim(); if (!GOOD.test(url)) return 'The address should start with https://script.google.com/macros/s/ and end with /exec.';
-    if (syncing) return 'Still finishing the last save. Try again in a moment.';
-    const old = link; if (old?.dirty && old.url !== url) return 'This device has changes that are not saved yet. Try again in a moment.';
-    if (old?.url === url) link = { ...old, key }; else { writeStore(BASE, null); link = { url, key, rev: -1, dirty: false }; }
-    clearTimeout(syncT);
-    try { await pull(true); } catch (e) { link = old; status(); return e.message; }
-    writeStore(LINK, link); past.length = future.length = 0; gate(); render(); fit(); toast('This device now shows the shared plan.');
   });
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pull(); else if (link?.dirty) push(); });
@@ -813,4 +823,4 @@ setInterval(() => { if (document.visibilityState === 'visible' && (++ticks % 5 =
 let fitted = false;
 new ResizeObserver(() => { if (!fitted && svg.clientWidth) { fitted = true; fit(); } else draw(); }).observe(svg);
 render(); gate();
-{ const h = new URLSearchParams(location.hash.slice(1)); if (h.get('url') && h.get('key')) { history.replaceState(null, '', location.pathname); gate(); connectDialog({ url: h.get('url'), key: h.get('key') }); } else pull(); }
+pull();
