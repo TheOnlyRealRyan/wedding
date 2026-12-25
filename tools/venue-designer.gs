@@ -4,13 +4,15 @@
  *
  * @OnlyCurrentDoc
  */
-const KEY = 'CHANGE-ME'; // at least 20 random characters. Never commit the real one
+
+/** The key lives in this script project's properties, never in the code. test() makes it the first time. */
+const key_ = () => PropertiesService.getScriptProperties().getProperty('KEY') || '';
 
 function doPost(e) {
   let out;
   try {
     const q = JSON.parse(e.postData.contents);
-    if (KEY.length < 20 || q.key !== KEY) out = { error: 'key' };
+    if (key_().length < 20 || q.key !== key_()) out = { error: 'key' };
     else if (q.action === 'load') out = load_();
     else if (q.action === 'save') out = save_(q);
     else out = { error: 'unknown request' };
@@ -18,8 +20,12 @@ function doPost(e) {
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 
-/** Run this once from the editor: it asks for permission and shows how many guests it can read. */
-function test() { console.log(guests_().length + ' rows found in the Guest List tab'); }
+/** Run this once from the editor: it asks for permission, makes the key and shows it. */
+function test() {
+  if (!key_()) PropertiesService.getScriptProperties().setProperty('KEY', (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''));
+  console.log(guests_().length + ' rows found in the Guest List tab');
+  console.log('Key for the venue designer: ' + key_());
+}
 
 function guests_() {
   const rows = SpreadsheetApp.getActive().getSheetByName('Guest List').getDataRange().getDisplayValues();
