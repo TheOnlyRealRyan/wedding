@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#3a2118">
+<title>Admin, Micaela and Ryan</title>
+<link rel="icon" href="../assets/icon.png">
+<link rel="stylesheet" href="admin.css?v=63dfa11939">
+<script src="session.js?v=c726115db0" defer></script>
+<script src="admin.js?v=16dda3cb7b" defer></script>
+</head>
+<body>
+<a class="home" href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7M6.5 9.5V20h11V9.5"/></svg>Wedding website</a>
+<main>
+  <h1>Admin</h1>
+  <form id="gate" hidden><label for="p">Admin password</label><input id="p" type="password" name="p" required autocomplete="current-password"><button class="btn">Sign in</button></form>
+  <div id="hub" hidden>
+    <a class="go" href="../venueDesigner/"><svg viewBox="0 0 64 44" aria-hidden="true"><rect x="2" y="2" width="60" height="40" rx="2"/><circle cx="16" cy="15" r="6"/><circle cx="16" cy="31" r="6"/><circle cx="48" cy="15" r="6"/><circle cx="48" cy="31" r="6"/><rect x="26" y="14" width="12" height="16"/></svg><span><b>Venue designer</b>Plan the room and seat the guests</span></a>
+    <button type="button" id="out">Sign out on this browser</button>
+  </div>
+  <p id="say" role="alert" hidden></p>
+</main>
+</body>
+</html>
