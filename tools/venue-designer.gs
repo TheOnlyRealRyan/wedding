@@ -21,6 +21,7 @@ function doPost(e) {
     if (q.action === 'login') out = login_(q);
     else if (key_().length < 20 || q.key !== key_()) out = { error: 'key' };
     else if (q.action === 'load') out = load_();
+    else if (q.action === 'watch') out = watch_(q);
     else if (q.action === 'save') out = save_(q);
     else if (q.action === 'password') out = password_(q);
     else out = { error: 'unknown request' };
@@ -71,27 +72,62 @@ function read_() { // A1 holds the version, the rows below hold the plan in piec
   return { rev: Number(v[0]) || 0, layout: v.slice(1).map(p => p.replace(/^~/, '')).join('') };
 }
 
-function load_() { return Object.assign(read_(), { guests: guests_(), password: !!props_().getProperty('PASSWORD') }); }
+/** Tells every browser waiting in watch_ about a plan. Call it only while holding the lock, so an older plan never replaces a newer one. */
+function announce_(plan) {
+  const c = CacheService.getScriptCache();
+  try { c.put('plan', plan.rev + '\n' + plan.layout, 21600); } catch (e) { c.remove('plan'); } // a plan over 100 KB does not fit, so watch_ reads it from the sheet
+  c.put('rev', String(plan.rev), 21600);
+}
+
+function announced_() { // the plan as last announced, or null when it has to come from the sheet
+  const c = CacheService.getScriptCache(), rev = c.get('rev'), plan = rev && c.get('plan') || '', cut = plan.indexOf('\n');
+  return cut > 0 && plan.slice(0, cut) === rev ? { rev: Number(rev), layout: plan.slice(cut + 1) } : null;
+}
+
+function current_() { // the plan in the sheet, which also corrects what watch_ sees if the two differ
+  const plan = read_();
+  if (CacheService.getScriptCache().get('rev') === String(plan.rev)) return plan;
+  const lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try { const now = read_(); announce_(now); return now; } finally { lock.releaseLock(); }
+}
+
+/** Holds the request open until the plan differs from the one the browser has, so a change is passed on at once. */
+function watch_(q) {
+  const c = CacheService.getScriptCache(), have = String(q.rev), end = Date.now() + Math.min(Number(q.wait) || 0, 25000);
+  for (;;) {
+    const rev = c.get('rev');
+    if (rev === null) { const now = current_(); if (String(now.rev) !== have) return now; }
+    else if (rev !== have) return announced_() || current_();
+    if (Date.now() >= end) return { rev: Number(have), same: true };
+    Utilities.sleep(200);
+  }
+}
+
+function load_() { return Object.assign(current_(), { guests: guests_(), password: !!props_().getProperty('PASSWORD') }); }
 
 function save_(q) {
   const layout = String(q.layout || '');
   if (!layout || layout.length > 1000000) return { error: 'the plan is empty or too large' };
   JSON.parse(layout);
-  const lock = LockService.getScriptLock(); lock.waitLock(15000);
+  const lock = LockService.getScriptLock(), c = CacheService.getScriptCache(); lock.waitLock(15000);
   try {
-    const now = read_();
+    const now = announced_() || read_();
     if (now.rev !== Number(q.rev)) return { conflict: true, rev: now.rev, layout: now.layout };
     const rev = now.rev + 1, cells = [[rev]];
+    announce_({ rev, layout }); // everyone else gets it now, while the slower sheet is being written
     for (let i = 0; i < layout.length; i += 40000) cells.push(['~' + layout.slice(i, i + 40000)]);
-    const d = tab_('Venue designer data');
-    d.clearContents(); d.getRange(1, 1, cells.length, 1).setValues(cells); if (!d.isSheetHidden()) d.hideSheet();
+    const ss = SpreadsheetApp.getActive(), old = ss.getSheetByName('Venue designer data'), d = old || tab_('Venue designer data');
+    d.clearContents(); d.getRange(1, 1, cells.length, 1).setValues(cells); if (!old) d.hideSheet();
 
     // Text that starts with = + - or @ would run as a formula, so it is stored as plain text
     const text = v => typeof v === 'number' ? v : String(v == null ? '' : v).replace(/^(?=[=+\-@'])/, "'");
     const rows = [['Table', 'Seat', 'Guest', 'Dietary needs']].concat((q.rows || []).slice(0, 1000).map(r => [0, 1, 2, 3].map(i => text(r[i]))));
+    const mark = hash_('', JSON.stringify(rows));
+    if (c.get('rows') === mark && ss.getSheetByName('Seating plan')) { SpreadsheetApp.flush(); return { rev }; } // nobody changed seats
     const s = tab_('Seating plan');
     s.clearContents(); s.getRange(1, 1, rows.length, 4).setValues(rows); s.getRange(1, 1, 1, 4).setFontWeight('bold'); s.setFrozenRows(1);
-    SpreadsheetApp.flush();
+    SpreadsheetApp.flush(); c.put('rows', mark, 21600);
     return { rev };
+  } catch (err) { c.remove('rev'); throw err; // not saved after all, so everyone goes back to what the sheet has until the retry
   } finally { lock.releaseLock(); }
 }
