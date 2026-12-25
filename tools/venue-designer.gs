@@ -73,10 +73,21 @@ function read_() { // A1 holds the version, the rows below hold the plan in piec
 }
 
 /** Tells every browser waiting in watch_ about a plan. Call it only while holding the lock, so an older plan never replaces a newer one. */
-function announce_(plan) {
+function announce_(plan, unsaved) { // unsaved: not in the sheet yet. False means the plan was not announced
   const c = CacheService.getScriptCache();
-  try { c.put('plan', plan.rev + '\n' + plan.layout, 21600); } catch (e) { c.remove('plan'); } // a plan over 100 KB does not fit, so watch_ reads it from the sheet
+  try { c.put('plan', plan.rev + '\n' + plan.layout, 21600); } // a plan over 100 KB does not fit, so it goes to the sheet first and watch_ reads it there
+  catch (e) { if (unsaved) return false; c.remove('plan'); }
+  if (unsaved) c.put('unsaved', String(plan.rev), 21600);
   c.put('rev', String(plan.rev), 21600);
+  return true;
+}
+
+function write_(plan) { // call it only while holding the lock
+  const cells = [[plan.rev]], old = SpreadsheetApp.getActive().getSheetByName('Venue designer data'), d = old || tab_('Venue designer data');
+  for (let i = 0; i < plan.layout.length; i += 40000) cells.push(['~' + plan.layout.slice(i, i + 40000)]);
+  d.clearContents(); d.getRange(1, 1, cells.length, 1).setValues(cells); if (!old) d.hideSheet();
+  SpreadsheetApp.flush();
+  CacheService.getScriptCache().remove('unsaved');
 }
 
 function announced_() { // the plan as last announced, or null when it has to come from the sheet
@@ -85,10 +96,14 @@ function announced_() { // the plan as last announced, or null when it has to co
 }
 
 function current_() { // the plan in the sheet, which also corrects what watch_ sees if the two differ
-  const plan = read_();
-  if (CacheService.getScriptCache().get('rev') === String(plan.rev)) return plan;
+  const plan = read_(), c = CacheService.getScriptCache();
+  if (c.get('rev') === String(plan.rev)) return plan;
   const lock = LockService.getScriptLock(); lock.waitLock(15000);
-  try { const now = read_(); announce_(now); return now; } finally { lock.releaseLock(); }
+  try {
+    const sent = announced_();
+    if (sent && c.get('unsaved') === String(sent.rev)) { write_(sent); return sent; } // browsers have this plan but writing it failed, so finish that
+    const now = read_(); announce_(now); return now;
+  } finally { lock.releaseLock(); }
 }
 
 /** Holds the request open until the plan differs from the one the browser has, so a change is passed on at once. */
@@ -113,21 +128,18 @@ function save_(q) {
   try {
     const now = announced_() || read_();
     if (now.rev !== Number(q.rev)) return { conflict: true, rev: now.rev, layout: now.layout };
-    const rev = now.rev + 1, cells = [[rev]];
-    announce_({ rev, layout }); // everyone else gets it now, while the slower sheet is being written
-    for (let i = 0; i < layout.length; i += 40000) cells.push(['~' + layout.slice(i, i + 40000)]);
-    const ss = SpreadsheetApp.getActive(), old = ss.getSheetByName('Venue designer data'), d = old || tab_('Venue designer data');
-    d.clearContents(); d.getRange(1, 1, cells.length, 1).setValues(cells); if (!old) d.hideSheet();
+    const rev = now.rev + 1, plan = { rev, layout }, ss = SpreadsheetApp.getActive();
+    const early = announce_(plan, true); // everyone else gets it now, while the slower sheet is being written
+    write_(plan); if (!early) announce_(plan);
 
     // Text that starts with = + - or @ would run as a formula, so it is stored as plain text
     const text = v => typeof v === 'number' ? v : String(v == null ? '' : v).replace(/^(?=[=+\-@'])/, "'");
     const rows = [['Table', 'Seat', 'Guest', 'Dietary needs']].concat((q.rows || []).slice(0, 1000).map(r => [0, 1, 2, 3].map(i => text(r[i]))));
     const mark = hash_('', JSON.stringify(rows));
-    if (c.get('rows') === mark && ss.getSheetByName('Seating plan')) { SpreadsheetApp.flush(); return { rev }; } // nobody changed seats
+    if (c.get('rows') === mark && ss.getSheetByName('Seating plan')) return { rev }; // nobody changed seats
     const s = tab_('Seating plan');
     s.clearContents(); s.getRange(1, 1, rows.length, 4).setValues(rows); s.getRange(1, 1, 1, 4).setFontWeight('bold'); s.setFrozenRows(1);
     SpreadsheetApp.flush(); c.put('rows', mark, 21600);
     return { rev };
-  } catch (err) { c.remove('rev'); throw err; // not saved after all, so everyone goes back to what the sheet has until the retry
   } finally { lock.releaseLock(); }
 }

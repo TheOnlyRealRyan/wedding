@@ -37,7 +37,7 @@ RSVP answers go to a private Google Sheet, never to this repository. RSVPs close
 
 The sheet answers through `tools/venue-designer.gs`, installed in the sheet itself (Extensions, then Apps Script): run `test` there once, then deploy it as a web app that runs as you, with access for anyone. Its address is `SHEET` in `planner.js`, which is fine to publish because the script answers only to the password. The password is set in the planner's File menu. After changing the script, use Manage deployments and a new version, so the address stays the same. Install the script before pushing a planner change that needs it. Never commit the password or key.
 
-Changes reach other open browsers in about a second and a half. Each browser keeps one `watch` request open, and the script answers it as soon as someone saves. `announce_` puts the new plan in the script's cache before the slower write to the sheet. The guest list is read again every 10 seconds.
+Changes reach other open browsers in about a second and a half. Each browser keeps one `watch` request open, and the script answers it as soon as someone saves. `announce_` puts the new plan in the script's cache before the slower write to the sheet. If that write fails, the next request finishes it. The guest list is read again every 10 seconds.
 
 The script reads the "Guest List" tab and writes only to two tabs of its own, "Seating plan" and "Venue designer data".
 
