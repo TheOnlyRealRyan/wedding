@@ -145,6 +145,13 @@ dialog{width:min(520px,calc(100vw - 28px));max-height:calc(100dvh - 40px);paddin
 dialog::backdrop{background:#3a211880}
 dialog form{display:grid;gap:.95rem}
 dialog .acts{justify-content:flex-end}
+#gate{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:1.2rem;background:var(--espresso);color:var(--white)}
+#gate>div{max-width:34rem;display:grid;gap:1.1rem}
+#gate h1{font-size:clamp(2.2rem,7vw,3.4rem)}
+#gate p{font-size:1.0625rem;color:var(--blush)}
+#gate .btn:not(.main){background:none;color:inherit;border-color:#ffffff66}
+#gate .btn.main{background:var(--petal);border-color:var(--petal);color:var(--espresso)}
+#gate :focus-visible{outline-color:var(--petal)}
 #toast{position:fixed;z-index:70;left:50%;bottom:78px;translate:-50% 0;width:max-content;max-width:calc(100vw - 28px);padding:.7rem 1.2rem;border-radius:18px;background:var(--espresso);color:var(--white)}
 .tabs{display:none}
 #paper{display:none}

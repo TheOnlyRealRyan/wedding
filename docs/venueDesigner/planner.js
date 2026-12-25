@@ -1,6 +1,6 @@
 /* Venue designer. All measurements are in centimetres; the panels show metres.
-   Guest names never live in this repository. They come from the private sheet or a paste,
-   and stay in this browser (and, when connected, in that same sheet). */
+   There is one plan, kept in the private guest sheet. Each device holds a working copy of it and
+   sends and fetches changes all the time. Guest names never live in this repository. */
 'use strict';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -19,10 +19,10 @@ const AREAS = {
 };
 const FITTINGS = { wall: ['Wall', 300, 14], door: ['Door', 160, 20], window: ['Window', 200, 20], pillar: ['Pillar', 40, 40] };
 const COLOURS = ['#f6e3c8', '#d9d3ea', '#cfe0d6', '#f7d9de', '#cddfec', '#ece4df', '#ffffff'];
-const COUPLE = [{ id: 'micaela', name: 'Micaela', src: 'couple' }, { id: 'ryan', name: 'Ryan', src: 'couple' }];
+const COUPLE = [{ id: 'micaela', name: 'Micaela', diet: '', src: 'couple' }, { id: 'ryan', name: 'Ryan', diet: '', src: 'couple' }];
 
 /* ---------- State ---------- */
-const STORE = 'venue-designer', LINK = 'venue-designer-link';
+const STORE = 'venue-designer', LINK = 'venue-designer-link', BASE = 'venue-designer-base'; // BASE: the shared plan as this device last saw it
 const box = (w, h) => [[0, 0], [w, 0], [w, h], [0, h]];
 const blank = () => ({ v: 1, room: box(2000, 1200), items: [], guests: COUPLE.map(g => ({ ...g })) });
 const readStore = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
@@ -55,8 +55,32 @@ function clean(d) {
   return { v: 1, room, items, guests };
 }
 
+/* Three-way merge: what changed between base and mine is applied to theirs. It works on single fields and
+   single chairs, so two people can edit the same table. Used for syncing and for undo. */
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+function merge(base, mine, theirs) {
+  [base, mine, theirs] = [base, mine, theirs].map(clean);
+  const pick = (b, m, t) => same(b, m) ? t : m, ids = l => new Map(l.map(o => [o.id, o]));
+  const join = (key, one) => {
+    const B = ids(base[key]), M = ids(mine[key]), T = ids(theirs[key]), out = [];
+    for (const t of theirs[key]) { const b = B.get(t.id), m = M.get(t.id); if (m) out.push(one(b || {}, m, t)); else if (!b) out.push(t); }
+    return [...out, ...mine[key].filter(m => !T.has(m.id) && !B.has(m.id))];
+  };
+  const fields = (b, m, t) => Object.fromEntries(Object.keys(t).map(k => [k, pick(b[k], m[k], t[k])]));
+  const items = join('items', (b, m, t) => {
+    const o = fields(b, m, t); if (t.kind !== 'table') return o;
+    if (b.n === m.n && m.n === t.n) o.seats = t.seats.map((g, i) => pick(b.seats[i], m.seats[i], g));
+    else { const from = b.n === m.n && same(b.seats, m.seats) ? t : m; o.n = from.n; o.seats = [...from.seats]; }
+    return o;
+  });
+  const places = d => new Map(d.items.flatMap(i => (i.seats || []).map((g, k) => [g, `${i.id}/${k}`])).filter(p => p[0]));
+  const was = places(base), now = places(mine); // a guest moved here sits only where they were moved to
+  for (const i of items) if (i.seats) i.seats = i.seats.map((g, k) => g && now.has(g) && was.get(g) !== now.get(g) && now.get(g) !== `${i.id}/${k}` ? null : g);
+  return clean({ room: pick(base.room, mine.room, theirs.room), items, guests: join('guests', fields) });
+}
+
 let doc = clean(readStore(STORE)) || blank();
-let link = readStore(LINK); // {url, key, rev, dirty}
+let link = readStore(LINK); // {url, key, rev, dirty}. Without it there is no plan to work on, see gate()
 const past = [], future = [];
 let sel = new Set(), held = null, tool = null, roomMode = false, roomSel = null, filter = 'open', guides = [];
 const view = { x: 0, y: 0, s: .5 };
@@ -75,14 +99,15 @@ function save() {
 }
 function record(before) {
   if (before === JSON.stringify(doc)) return;
-  past.push(before); if (past.length > 100) past.shift(); future.length = 0; save();
+  past.push([before, JSON.stringify(doc)]); if (past.length > 100) past.shift(); future.length = 0; save();
 }
 function change(fn) { const b = JSON.stringify(doc), room = JSON.stringify(doc.room), hung = openings(); fn(); if (JSON.stringify(doc.room) !== room) rehang(hung); record(b); render(); }
-function step(from, to) {
+function step(from, to) { // undoes only this device's own change, and leaves everyone else's in place
   if (!from.length) return;
-  to.push(JSON.stringify(doc)); doc = JSON.parse(from.pop()); $('#toast').hidden = true;
-  sel = new Set([...sel].filter(byId)); if (held && !guest(held)) held = null; roomSel = null; save(); render();
+  const e = from.pop(), [a, b] = (from === past ? e : [...e].reverse()).map(d => JSON.parse(d)); $('#toast').hidden = true;
+  doc = merge(b, a, doc); to.push(e); settle(); save(); render();
 }
+function settle() { sel = new Set([...sel].filter(byId)); if (held && !guest(held)) held = null; roomSel = null; }
 
 /* ---------- Tables and chairs ---------- */
 function sideCounts(t) { // chairs on the top, right, bottom and left
@@ -322,7 +347,6 @@ function drawList() {
   const list = doc.guests.filter(g => (filter === 'all' || !where.has(g.id) || g.id === held) && g.name.toLowerCase().includes(q));
   $('#list').innerHTML = list.map(g => `<li><button type="button" class="g" data-g="${esc(g.id)}" aria-pressed="${g.id === held}"><span class="chip${where.has(g.id) ? ' in' : ''}">${esc(initials(g.name))}</span><span><b>${esc(g.name)}</b>${where.has(g.id) || g.diet ? `<small>${esc([where.get(g.id), g.diet].filter(Boolean).join(', '))}</small>` : ''}</span></button>${g.src === 'manual' ? `<button type="button" class="ic" data-del="${esc(g.id)}" aria-label="Remove ${esc(g.name)}"><svg viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></svg></button>` : ''}</li>`).join('')
     || `<li class="none">${q ? 'No guest matches that name.' : 'Everyone has a seat.'}</li>`;
-  if (!q && !doc.guests.some(g => g.src !== 'couple')) $('#list').insertAdjacentHTML('beforeend', '<li class="none"><div>Bring in the names from your guest sheet.<br><button type="button" class="btn main" data-act="paste">Import names</button></div></li>');
   document.querySelectorAll('#filter button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === filter));
 }
 const field = (k, label, v, min = .2) => `<label class="lab"><span>${label}</span><input type="number" inputmode="decimal" step="0.1" min="${min}" data-k="${k}" value="${v}"></label>`;
@@ -653,13 +677,6 @@ function toGuests(rows) {
   }
   return out;
 }
-function parsePaste(text) {
-  const rows = text.replace(/\r/g, '').split('\n').map(l => l.split('\t').map(c => c.trim())).filter(r => r.some(Boolean)); if (!rows.length) return [];
-  const head = rows[0].map(c => c.toLowerCase()), col = re => head.findIndex(c => re.test(c));
-  let c = { name: 0, plus: 1, status: 2, plusName: 6, diet: 7 };
-  if (col(/^(guest )?names?$/) >= 0) { c = { name: col(/^(guest )?names?$/), plus: col(/^plus.?one$/), status: col(/status/), plusName: col(/^plus.?one name$/), diet: col(/^diet/) }; rows.shift(); }
-  return rows.map(r => Object.fromEntries(Object.entries(c).map(([k, i]) => [k, i < 0 ? '' : r[i] ?? ''])));
-}
 function useGuests(list) {
   const next = [...COUPLE.map(g => ({ ...g })), ...list, ...doc.guests.filter(g => g.src === 'manual')], ids = new Set(next.map(g => g.id)), off = [];
   for (const t of tables()) t.seats.forEach((g, i) => { if (g && !ids.has(g)) { off.push(guest(g)?.name || g); t.seats[i] = null; } });
@@ -696,13 +713,9 @@ const actions = {
   in: () => zoom(1.25), out: () => zoom(.8), fit,
   done: () => { if (held || tool) held = tool = null; else { roomMode = false; roomSel = null; } render(); },
   addguest: () => ask(`<h2>Add a guest</h2><p>For someone who is not in the sheet, such as a supplier who needs a seat.</p><label class="lab"><span>Name</span><input name="n" required maxlength="120" autofocus></label><label class="lab"><span>Dietary needs (optional)</span><input name="d" maxlength="200"></label>${buttons('Add')}`, f => { const name = f.n.value.trim(); if (!name) return 'Enter a name.'; change(() => doc.guests.push({ id: 'm-' + uid(), name, diet: f.d.value.trim(), src: 'manual' })); }),
-  paste: () => ask(`<h2>Import names</h2><p>In the Guest List tab of your sheet, select everything, copy it and paste it here. Plus-ones and dietary needs come across too. Anyone already seated stays seated.</p><label class="lab"><span>Guest list</span><textarea name="t" required autofocus></textarea></label><p class="note">Names stay in this browser. They are not published on the website.</p>${buttons('Import')}`, f => {
-    const list = toGuests(parsePaste(f.t.value)); if (!list.length) return 'No names found. Copy the rows from the Guest List tab, including the headings.';
-    let off; change(() => { off = useGuests(list); }); toast(`${list.length} guests imported.${off.length ? ` No longer on the list and unseated: ${off.join(', ')}.` : ''}`);
-  }),
   export: () => { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([JSON.stringify(doc)], { type: 'application/json' })); a.href = u; a.download = `venue-plan-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); },
   import: () => $('#file').click(),
-  clear: () => ask(`<h2>Start again?</h2><p>This removes the room, tables and areas. Guest names stay on the list. You can undo it.</p>${buttons('Start again')}`, () => { change(() => { doc = { ...blank(), guests: doc.guests }; sel.clear(); held = null; roomSel = null; }); fit(); }),
+  clear: () => ask(`<h2>Start again?</h2><p>This removes the room, tables and areas for everyone. Guest names stay on the list. You can undo it.</p>${buttons('Start again')}`, () => { change(() => { doc = { ...blank(), guests: doc.guests }; sel.clear(); held = null; roomSel = null; }); fit(); }),
   print: () => print(),
   connect: () => connectDialog()
 };
@@ -713,7 +726,7 @@ document.addEventListener('click', e => {
 $('#file').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return; let d = null; try { d = clean(JSON.parse(await f.text())); } catch { }
   if (!d) return toast('That file is not a venue designer backup.');
-  change(() => { doc = d; sel.clear(); held = null; roomSel = null; }); fit(); toast('Backup opened. Undo returns to the previous plan.');
+  change(() => { doc = d; sel.clear(); held = null; roomSel = null; }); fit(); toast('Backup opened for everyone. Undo returns to the previous plan.');
 });
 for (const id of ['names', 'snap']) $('#' + id).addEventListener('change', draw);
 
@@ -728,78 +741,76 @@ addEventListener('afterprint', () => { $('#paper').innerHTML = ''; });
 
 /* ---------- Connection to the private sheet ---------- */
 const GOOD = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
-let syncT, syncing = false, syncState = '';
+let syncT, syncing = false, syncState = '', lastUse = Date.now();
+const busy = () => act || (document.activeElement?.matches('#inspect input') && Date.now() - lastUse < 15000); // never change the plan under someone's hands
 async function call(l, action, more = {}) {
-  let r; try { r = await fetch(l.url, { method: 'POST', body: JSON.stringify({ key: l.key, action, ...more }), credentials: 'omit' }); r = await r.json(); }
+  const body = JSON.stringify({ key: l.key, action, ...more });
+  let r; try { r = await fetch(l.url, { method: 'POST', body, credentials: 'omit', keepalive: body.length < 20000 }); r = await r.json(); }
   catch { throw Error('The sheet did not answer. Check the web app address, and that access is set to Anyone.'); }
   if (r.error) throw Error(r.error === 'key' ? 'The sheet did not accept that key.' : 'The sheet reported a problem: ' + r.error);
   return r;
 }
 const sheetRows = () => tables().flatMap(t => t.seats.map((id, i) => { const g = id && guest(id); return g ? [t.name, i + 1, g.name, g.diet || ''] : null; }).filter(Boolean));
-function status() {
-  $('#status').textContent = !link ? 'Saved in this browser' : syncState || (link.dirty ? 'Saving to the sheet' : 'Saved to the sheet');
-}
-function queueSync(ms = 1500) { syncState = ''; clearTimeout(syncT); syncT = setTimeout(push, ms); }
+function status() { $('#status').textContent = !link ? '' : syncState || (link.dirty ? 'Saving for everyone' : 'Up to date for everyone'); }
+function queueSync(ms = 400) { clearTimeout(syncT); syncT = setTimeout(push, ms); }
 async function push() {
-  if (!link?.dirty) return; if (syncing || act) return queueSync(800);
+  if (!link?.dirty) return; if (syncing || act) return queueSync(300);
   syncing = true; const l = link, sent = JSON.stringify(doc);
   try {
     const r = await call(l, 'save', { layout: sent, rows: sheetRows(), rev: l.rev || 0 });
     if (link !== l) return;
-    if (r.conflict) return conflict(r);
-    l.rev = r.rev; l.dirty = JSON.stringify(doc) !== sent; writeStore(LINK, l); syncState = ''; if (l.dirty) queueSync();
-  } catch { if (link === l) { syncState = 'Not saved to the sheet yet'; clearTimeout(syncT); syncT = setTimeout(push, 20000); } }
+    if (r.conflict) { if (!busy()) take(clean(JSON.parse(r.layout || 'null')), r.rev); queueSync(50); }
+    else { writeStore(BASE, JSON.parse(sent)); l.rev = r.rev; l.dirty = JSON.stringify(doc) !== sent; writeStore(LINK, l); if (l.dirty) queueSync(); }
+    syncState = '';
+  } catch { if (link === l) { syncState = 'Not saved yet, trying again'; queueSync(8000); } }
   finally { syncing = false; status(); }
 }
-function conflict(r) {
-  const theirs = clean(JSON.parse(r.layout || 'null')), l = link; syncState = 'Two versions of the plan'; status();
-  if (!theirs) { l.rev = r.rev; return queueSync(); }
-  ask(`<h2>The plan changed on another device</h2><p>Both of you edited it since the last save. Choose which version to keep. Undo can bring this one back on this device.</p><div class="acts"><button class="btn" value="ok" name="v" data-mine>Keep this one</button><button class="btn main" value="ok">Use the other one</button></div>`, f => {
-    l.rev = r.rev; if (f.dataset.mine) { l.dirty = true; writeStore(LINK, l); return void queueSync(50); }
-    adopt(theirs, r.rev);
-  });
-  $('#dlg [data-mine]').addEventListener('click', e => { e.target.form.dataset.mine = 1; });
-  $('#dlg').addEventListener('close', () => { if (syncState === 'Two versions of the plan') { syncState = 'Not saved to the sheet yet'; status(); } }, { once: true });
-}
-function adopt(d, rev) {
-  past.push(JSON.stringify(doc)); future.length = 0; doc = d; sel = new Set([...sel].filter(byId)); if (held && !guest(held)) held = null; roomSel = null;
-  writeStore(STORE, doc); link.rev = rev; link.dirty = false; writeStore(LINK, link); syncState = ''; render();
+function take(theirs, rev) { // bring in the shared plan and keep edits made here that it does not have yet
+  const base = clean(readStore(BASE)) || (rev === link.rev ? theirs : null);
+  if (!theirs) { link.rev = rev; link.dirty = true; return writeStore(LINK, link); } // the sheet has no plan yet, so this one becomes it
+  const next = base && link.dirty ? merge(base, doc, theirs) : theirs;
+  link.dirty = !same(next, theirs); link.rev = rev; writeStore(BASE, theirs); writeStore(LINK, link);
+  if (same(next, clean(doc))) return;
+  doc = next; writeStore(STORE, doc); settle(); render();
 }
 async function pull(first) {
-  if (!link || syncing || act || $('#dlg').open && !first) return; const l = link; syncing = true;
+  if (!link || syncing || busy()) return; const l = link; syncing = true;
   try {
-    const r = await call(l, 'load'); if (link !== l) return;
-    const theirs = clean(JSON.parse(r.layout || 'null'));
-    if (theirs && r.rev !== l.rev) {
-      if (!l.dirty) { adopt(theirs, r.rev); if (first) fit(); }
-      else if (l.rev || doc.items.length) { applySheet(r.guests); return conflict(r); }
-      else { adopt(theirs, r.rev); fit(); }
-    }
+    const r = await call(l, 'load'); if (link !== l || busy()) return;
+    if (first || r.rev !== l.rev || !readStore(BASE)) take(clean(JSON.parse(r.layout || 'null')), r.rev);
     applySheet(r.guests); syncState = '';
   } catch (e) { if (first) throw e; syncState = 'The sheet is not answering'; }
   finally { syncing = false; if (link === l) { if (l.dirty) queueSync(); status(); } }
 }
 function applySheet(rows) {
   const list = toGuests(rows || []); if (!list.length) return; // an empty answer never clears the list
-  const b = JSON.stringify(doc), off = useGuests(list); if (JSON.stringify(doc) === b) return;
-  past.push(b); future.length = 0; save(); render(); if (off.length) toast(`No longer coming, so unseated: ${off.join(', ')}.`, true);
+  const b = JSON.stringify(clean(doc)), off = useGuests(list); if (JSON.stringify(clean(doc)) === b) return;
+  save(); render(); if (off.length) toast(`No longer coming, so unseated: ${off.join(', ')}.`);
+}
+function gate() { // without the private link there is no plan to show, so nobody can start a second one
+  $('#gate').hidden = !!link; $('#app').inert = !link; $('#old').hidden = !doc.items.length;
 }
 function connectDialog(pre) {
-  if (link && !pre) return ask(`<h2>Guest sheet connected</h2><p>Names refresh from the sheet each time you open or return to this page, and the plan saves there as you work.</p><label class="lab"><span>Private link for your other devices</span><input readonly name="l" value="${esc(location.href.split('#')[0] + '#' + new URLSearchParams({ url: link.url, key: link.key }))}"></label><p class="note">Anyone with this link can see the guest names and change the plan, so send it only to people you trust.</p><div class="acts"><button class="btn" value="ok">Disconnect</button><button type="button" class="btn" id="copy">Copy link</button><button class="btn main" value="no">Done</button></div>`, () => { link = null; writeStore(LINK, null); clearTimeout(syncT); syncState = ''; render(); })
-    || $('#copy').addEventListener('click', async e => { try { await navigator.clipboard.writeText($('#dlg input').value); e.target.textContent = 'Copied'; } catch { $('#dlg input').select(); } });
-  ask(`<h2>Connect the guest sheet</h2><p>${pre ? 'This link connects the planner to a guest sheet. Continue only if it came from Micaela or Ryan.' : 'Paste the web app address and the key from the script in your guest sheet. Names then load by themselves and the plan is shared between your devices.'}</p><label class="lab"><span>Web app address</span><input name="u" required value="${esc(pre?.url)}" placeholder="https://script.google.com/macros/s/…/exec"></label><label class="lab"><span>Key</span><input name="k" required value="${esc(pre?.key)}" autocomplete="off"></label>${buttons('Connect')}`, async f => {
+  if (link && !pre) return ask(`<h2>Use it on another device</h2><p>Open this private link on each device. They all work on the same plan, and changes show everywhere within a few seconds.</p><label class="lab"><span>Private link</span><input readonly name="l" value="${esc(location.href.split('#')[0] + '#' + new URLSearchParams({ url: link.url, key: link.key }))}"></label><p class="note">Anyone with this link can see the guest names and change the plan, so send it only to people you trust.</p>${link.dirty ? '<p class="warn">The latest changes on this device are not in the shared plan yet. Disconnecting now loses them.</p>' : ''}<div class="acts"><button class="btn" value="ok">Disconnect this device</button><button type="button" class="btn" id="copy">Copy link</button><button class="btn main" value="no">Done</button></div>`, () => {
+    link = null; for (const k of [LINK, BASE, STORE]) writeStore(k, null); clearTimeout(syncT); doc = blank(); past.length = future.length = 0; settle(); render(); gate();
+  }) || $('#copy').addEventListener('click', async e => { try { await navigator.clipboard.writeText($('#dlg input').value); e.target.textContent = 'Copied'; } catch { $('#dlg input').select(); } });
+  ask(`<h2>Open the shared plan</h2><p>${pre ? 'This link opens a shared plan. Continue only if it came from Micaela or Ryan.' : 'Paste the web app address and the key from the script in the guest sheet.'}</p><label class="lab"><span>Web app address</span><input name="u" required value="${esc(pre?.url)}" placeholder="https://script.google.com/macros/s/…/exec"></label><label class="lab"><span>Key</span><input name="k" required value="${esc(pre?.key)}" autocomplete="off"></label>${buttons('Open the plan')}`, async f => {
     const url = f.u.value.trim(), key = f.k.value.trim(); if (!GOOD.test(url)) return 'The address should start with https://script.google.com/macros/s/ and end with /exec.';
-    const old = link; link = { url, key, rev: 0, dirty: true }; clearTimeout(syncT);
-    try { await pull(true); writeStore(LINK, link); } catch (e) { link = old; return e.message; }
-    status(); if ($('#dlg form') === f) toast('Connected to the guest sheet.');
+    if (syncing) return 'Still finishing the last save. Try again in a moment.';
+    const old = link; if (old?.dirty && old.url !== url) return 'This device has changes that are not saved yet. Try again in a moment.';
+    if (old?.url === url) link = { ...old, key }; else { writeStore(BASE, null); link = { url, key, rev: -1, dirty: false }; }
+    clearTimeout(syncT);
+    try { await pull(true); } catch (e) { link = old; status(); return e.message; }
+    writeStore(LINK, link); past.length = future.length = 0; gate(); render(); fit(); toast('This device now shows the shared plan.');
   });
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pull(); else if (link?.dirty) push(); });
-
-setInterval(() => { if (document.visibilityState === 'visible' && !document.activeElement?.matches('input,textarea')) pull(); }, 30000);
+for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { lastUse = Date.now(); }, true);
+let ticks = 0; // every 4 seconds while someone is using the page, every 20 when it is only left open
+setInterval(() => { if (document.visibilityState === 'visible' && (++ticks % 5 === 0 || Date.now() - lastUse < 6e5)) pull(); }, 4000);
 
 /* ---------- Start ---------- */
 let fitted = false;
 new ResizeObserver(() => { if (!fitted && svg.clientWidth) { fitted = true; fit(); } else draw(); }).observe(svg);
-render();
-{ const h = new URLSearchParams(location.hash.slice(1)); if (h.get('url') && h.get('key')) { history.replaceState(null, '', location.pathname); connectDialog({ url: h.get('url'), key: h.get('key') }); } else pull(); }
+render(); gate();
+{ const h = new URLSearchParams(location.hash.slice(1)); if (h.get('url') && h.get('key')) { history.replaceState(null, '', location.pathname); gate(); connectDialog({ url: h.get('url'), key: h.get('key') }); } else pull(); }

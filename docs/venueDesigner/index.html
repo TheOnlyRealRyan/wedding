@@ -9,8 +9,8 @@
 <meta name="theme-color" content="#3a2118">
 <title>Venue designer</title>
 <link rel="icon" href="../assets/icon.png">
-<link rel="stylesheet" href="planner.css?v=49f5dab0af">
-<script src="planner.js?v=eee2e11918" defer></script>
+<link rel="stylesheet" href="planner.css?v=e68e50898f">
+<script src="planner.js?v=2a7f588ae4" defer></script>
 </head>
 <body>
 <div id="app">
@@ -25,7 +25,7 @@
         <button type="button" data-act="print">Print or save as PDF</button>
         <button type="button" data-act="export">Download a backup</button>
         <button type="button" data-act="import">Open a backup</button>
-        <button type="button" data-act="connect">Connect the guest sheet</button>
+        <button type="button" data-act="connect">Use it on another device</button>
         <button type="button" data-act="clear">Start again</button>
       </div></details>
     </div>
@@ -36,7 +36,7 @@
     <div class="row"><input id="find" type="search" placeholder="Find a guest" aria-label="Find a guest"></div>
     <div class="seg" id="filter" role="group" aria-label="Show"><button type="button" data-f="open" aria-pressed="true">To seat</button><button type="button" data-f="all" aria-pressed="false">Everyone</button></div>
     <ul id="list"></ul>
-    <div class="row foot"><button type="button" class="btn" data-act="addguest">Add a guest</button><button type="button" class="btn" data-act="paste">Import names</button></div>
+    <div class="row foot"><button type="button" class="btn" data-act="addguest">Add a guest</button></div>
   </aside>
 
   <main class="stage">
@@ -60,6 +60,11 @@
     <button type="button" data-tab="guests">Guests</button><button type="button" data-tab="add">Add</button><button type="button" data-tab="inspect">Edit</button>
   </nav>
 </div>
+<section id="gate" aria-labelledby="gate-h" hidden><div>
+  <h1 id="gate-h">Venue designer</h1>
+  <p>There is one shared plan. Open it on this device with the private link: on a device that already has the plan, choose File, then Use it on another device.</p>
+  <div class="acts"><button type="button" class="btn main" data-act="connect">Enter the address and key</button><button type="button" class="btn" id="old" data-act="export" hidden>Download the old plan on this device</button></div>
+</div></section>
 <div id="toast" role="status" hidden></div>
 <dialog id="dlg"></dialog>
 <input type="file" id="file" accept=".json,application/json" hidden>

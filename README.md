@@ -33,7 +33,7 @@ RSVP answers go to a private Google Sheet, never to this repository. RSVPs close
 
 ## Venue designer
 
-`/venueDesigner/` is where we plan the room and seat guests. The page is public but holds no names: opened by anyone else, it is an empty planner. Names are pasted in, or loaded from our private sheet, and the plan is kept in the browser and in that sheet.
+`/venueDesigner/` is where we plan the room and seat guests. The page is public but holds no names: opened by anyone else, it is an empty planner. There is one plan, kept in our private sheet with the names. Devices open it with a private link and stay in step, so nobody has a separate copy.
 
 To connect the sheet, `tools/venue-designer.gs` goes into the guest sheet itself (Extensions, then Apps Script). Run `test` there once to allow access and see the key it makes, then deploy it as a web app that runs as you, with access for anyone. Never commit the key or the web app address. The script reads the "Guest List" tab and writes only to two tabs of its own, "Seating plan" and "Venue designer data".
 
