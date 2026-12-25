@@ -742,11 +742,11 @@ addEventListener('afterprint', () => { $('#paper').innerHTML = ''; });
 /* ---------- Connection to the private sheet ---------- */
 const SHEET = 'https://script.google.com/macros/s/AKfycby6bvaywL8pT8L_YkYAC4HOYzb89JVRCxyAjZYyN_bMNEcnrJSQK3wcGAxuMgQoSD-K/exec'; // answers only to the password
 if (link && link.url !== SHEET) link = null;
-let asked = false, syncT, syncing = false, syncState = '', lastUse = Date.now();
+let asked = false, syncT, pushing = false, pulling = false, syncState = '', lastUse = Date.now();
 const busy = () => act || (document.activeElement?.matches('#inspect input') && Date.now() - lastUse < 15000); // never change the plan under someone's hands
-async function call(l, action, more = {}) {
+async function call(l, action, more = {}, signal) {
   const body = JSON.stringify({ key: l.key, action, ...more });
-  let r; try { r = await fetch(l.url, { method: 'POST', body, credentials: 'omit', keepalive: body.length < 20000 }); r = await r.json(); }
+  let r; try { r = await fetch(l.url, { method: 'POST', body, credentials: 'omit', keepalive: action === 'save' && body.length < 20000, signal }); r = await r.json(); }
   catch { throw Error('The plan is not answering. Check your internet connection and try again.'); }
   if (r.error === 'key' && link === l) { l.key = null; writeStore(LINK, l); clearTimeout(syncT); gate(); } // the password was changed on another device
   if (r.error) throw Error({ key: 'The password was changed.', password: 'That is not the password.', wait: 'Too many wrong tries. Wait ten minutes and try again.', 'no password': 'No password has been set yet.' }[r.error] || 'The sheet reported a problem: ' + r.error);
@@ -754,10 +754,10 @@ async function call(l, action, more = {}) {
 }
 const sheetRows = () => tables().flatMap(t => t.seats.map((id, i) => { const g = id && guest(id); return g ? [t.name, i + 1, g.name, g.diet || ''] : null; }).filter(Boolean));
 function status() { $('#status').textContent = !link ? '' : syncState || (link.dirty ? 'Saving for everyone' : 'Up to date for everyone'); }
-function queueSync(ms = 400) { clearTimeout(syncT); syncT = setTimeout(push, ms); }
+function queueSync(ms = 100) { clearTimeout(syncT); syncT = setTimeout(push, ms); }
 async function push() {
-  if (!link?.key || !link.dirty) return; if (syncing || act) return queueSync(300);
-  syncing = true; const l = link, sent = JSON.stringify(doc);
+  if (!link?.key || !link.dirty) return; if (pushing || act) return queueSync();
+  pushing = true; const l = link, sent = JSON.stringify(doc);
   try {
     const r = await call(l, 'save', { layout: sent, rows: sheetRows(), rev: l.rev || 0 });
     if (link !== l) return;
@@ -765,7 +765,7 @@ async function push() {
     else { writeStore(BASE, JSON.parse(sent)); l.rev = r.rev; l.dirty = JSON.stringify(doc) !== sent; writeStore(LINK, l); if (l.dirty) queueSync(); }
     syncState = '';
   } catch { if (link === l) { syncState = 'Not saved yet, trying again'; queueSync(8000); } }
-  finally { syncing = false; status(); }
+  finally { pushing = false; status(); }
 }
 function take(theirs, rev) { // bring in the shared plan and keep edits made here that it does not have yet
   const base = clean(readStore(BASE)) || (rev === link.rev ? theirs : null);
@@ -776,13 +776,31 @@ function take(theirs, rev) { // bring in the shared plan and keep edits made her
   doc = next; writeStore(STORE, doc); settle(); render();
 }
 async function pull(first) {
-  if (!link?.key || syncing || busy()) return; const l = link; syncing = true;
+  if (!link?.key || pulling || busy()) return; const l = link, from = l.rev; pulling = true;
   try {
     const r = await call(l, 'load'); if (link !== l || busy()) return;
-    if (first || r.rev !== l.rev || !readStore(BASE)) take(clean(JSON.parse(r.layout || 'null')), r.rev);
+    const late = pushing || l.rev !== from; // a newer plan came in, or is on its way out, while this one was travelling
+    if (!late && (first || r.rev !== l.rev || !readStore(BASE))) take(clean(JSON.parse(r.layout || 'null')), r.rev);
     applySheet(r.guests); syncState = ''; if (r.password === false && !asked && !$('#dlg').open) { asked = true; passwordDialog(true); }
   } catch (e) { if (first) throw e; syncState = 'The sheet is not answering'; }
-  finally { syncing = false; if (link === l) { if (l.dirty) queueSync(); status(); } }
+  finally { pulling = false; if (link === l) { if (l.dirty) queueSync(); status(); } }
+}
+/* The sheet holds each watch request open and answers the moment another browser saves. */
+const pause = ms => new Promise(r => setTimeout(r, ms));
+let lastNews = 0; // when somebody else's change last came in
+const inUse = () => Date.now() - Math.max(lastUse, lastNews) < 6e5;
+let hush = null; // stops the open watch request
+async function watch() {
+  for (;;) {
+    const l = link; if (!l?.key || !(l.rev >= 0) || document.visibilityState !== 'visible') { await pause(300); continue; }
+    const from = l.rev; hush = new AbortController();
+    try {
+      const r = await call(l, 'watch', { rev: from, wait: inUse() ? 25000 : 0 }, hush.signal);
+      while (link === l && (pushing || busy())) await pause(100);
+      if (link === l && l.rev === from && r.rev !== from) { take(clean(JSON.parse(r.layout || 'null')), r.rev); lastNews = Date.now(); if (l.dirty) queueSync(); status(); }
+      for (let i = 0; i < 40 && !inUse(); i++) await pause(500);
+    } catch { if (!hush.signal.aborted) await pause(5000); } // pull() reports the problem and keeps the plan up to date meanwhile
+  }
 }
 function applySheet(rows) {
   const list = toGuests(rows || []); if (!list.length) return; // an empty answer never clears the list
@@ -814,13 +832,13 @@ function signOut() {
     link = null; for (const k of [LINK, BASE, STORE]) writeStore(k, null); clearTimeout(syncT); doc = blank(); past.length = future.length = 0; settle(); render(); gate();
   });
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pull(); else if (link?.dirty) push(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') return pull(); hush?.abort(); if (link?.dirty) push(); });
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { lastUse = Date.now(); }, true);
-let ticks = 0; // every 4 seconds while someone is using the page, every 20 when it is only left open
-setInterval(() => { if (document.visibilityState === 'visible' && (++ticks % 5 === 0 || Date.now() - lastUse < 6e5)) pull(); }, 4000);
+let ticks = 0; // the guest list, every 10 seconds while someone is using the page and every 20 when it is only left open
+setInterval(() => { if (document.visibilityState === 'visible' && (++ticks % 2 === 0 || inUse())) pull(); }, 10000);
 
 /* ---------- Start ---------- */
 let fitted = false;
 new ResizeObserver(() => { if (!fitted && svg.clientWidth) { fitted = true; fit(); } else draw(); }).observe(svg);
 render(); gate();
-pull();
+pull(); watch();
